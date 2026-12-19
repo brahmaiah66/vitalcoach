@@ -86,8 +86,13 @@ export function resolveEffectiveActiveCalories(params: {
   const workoutTotal = Math.max(0, Math.round(params.workoutCaloriesTotal));
   const floorEstimate = Math.max(workoutTotal, stepEstimated);
 
-  // If watch active_calories is missing OR obviously partial (< 25 kcal on an active day)
-  if (raw === null || (raw < 25 && (steps >= 1500 || workoutTotal >= 50))) {
+  // If watch active_calories is missing OR implausibly partial (< half workout burn or < 0.02 kcal/step)
+  const implausiblyLow =
+    raw !== null &&
+    (steps >= 1500 || workoutTotal >= 50) &&
+    raw < Math.max(25, Math.round(workoutTotal * 0.5), Math.round(steps * 0.02));
+
+  if (raw === null || implausiblyLow) {
     return {
       kcal: floorEstimate > 0 ? floorEstimate : raw ?? 0,
       estimated: floorEstimate > 0,
