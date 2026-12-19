@@ -154,6 +154,11 @@ interface DayAccumulator {
   hasCalories: boolean;
   sleepMinutes: number;
   hasSleep: boolean;
+  sleepDeep: number;
+  sleepRem: number;
+  sleepLight: number;
+  sleepAwake: number;
+  hasSleepStages: boolean;
   restingHrSamples: number[];
   hrSamples: number[];
   hrvSamples: number[];
@@ -174,6 +179,11 @@ function getOrCreateDay(
       hasCalories: false,
       sleepMinutes: 0,
       hasSleep: false,
+      sleepDeep: 0,
+      sleepRem: 0,
+      sleepLight: 0,
+      sleepAwake: 0,
+      hasSleepStages: false,
       restingHrSamples: [],
       hrSamples: [],
       hrvSamples: [],
@@ -305,6 +315,17 @@ export function normalizeHealthConnectBatch(body: unknown): {
           acc.sleepMinutes += Math.round(mins);
           acc.hasSleep = true;
         }
+        const deepM = readNumber(record.deep_minutes);
+        const remM = readNumber(record.rem_minutes);
+        const lightM = readNumber(record.light_minutes);
+        const awakeM = readNumber(record.awake_minutes);
+        if (deepM !== null || remM !== null || lightM !== null) {
+          acc.sleepDeep += Math.max(0, Math.round(deepM ?? 0));
+          acc.sleepRem += Math.max(0, Math.round(remM ?? 0));
+          acc.sleepLight += Math.max(0, Math.round(lightM ?? 0));
+          acc.sleepAwake += Math.max(0, Math.round(awakeM ?? 0));
+          acc.hasSleepStages = true;
+        }
         break;
       }
       case "resting_hr": {
@@ -396,7 +417,16 @@ export function normalizeHealthConnectBatch(body: unknown): {
         raw_json: {
           source: "health_connect",
           record_count: acc.rawRecords.length,
-          records: acc.rawRecords,
+          ...(acc.hasSleepStages
+            ? {
+                sleep_stages: {
+                  deep_minutes: acc.sleepDeep,
+                  rem_minutes: acc.sleepRem,
+                  light_minutes: acc.sleepLight,
+                  awake_minutes: acc.sleepAwake,
+                },
+              }
+            : {}),
         },
       };
     });

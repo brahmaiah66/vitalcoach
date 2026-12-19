@@ -92,12 +92,26 @@ export async function POST(request: NextRequest) {
       days.length > 0
         ? supabase
             .from("daily_metrics")
-            .select("date, steps, active_calories, weight_kg")
+            .select(
+              "date, steps, active_calories, sleep_minutes, resting_hr, avg_hr, hrv, weight_kg, raw_json"
+            )
             .in(
               "date",
               days.map((d) => d.date)
             )
-        : Promise.resolve({ data: [] as Array<{ date: string; steps: number | null; active_calories: number | null; weight_kg: number | null }> }),
+        : Promise.resolve({
+            data: [] as Array<{
+              date: string;
+              steps: number | null;
+              active_calories: number | null;
+              sleep_minutes: number | null;
+              resting_hr: number | null;
+              avg_hr: number | null;
+              hrv: number | null;
+              weight_kg: number | null;
+              raw_json: Record<string, unknown> | null;
+            }>,
+          }),
     ]);
 
     const weightFromDays = days.find((d) => typeof d.weight_kg === "number")?.weight_kg;
@@ -126,16 +140,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingCalMap = new Map<string, { steps: number | null; active_calories: number | null }>();
+    const existingMapByDate = new Map<
+      string,
+      {
+        steps: number | null;
+        active_calories: number | null;
+        sleep_minutes: number | null;
+        resting_hr: number | null;
+        avg_hr: number | null;
+        hrv: number | null;
+        weight_kg: number | null;
+        raw_json: Record<string, unknown> | null;
+      }
+    >();
     for (const r of existingDailyRows ?? []) {
-      existingCalMap.set(r.date, { steps: r.steps, active_calories: r.active_calories });
+      existingMapByDate.set(r.date, {
+        steps: r.steps,
+        active_calories: r.active_calories,
+        sleep_minutes: r.sleep_minutes,
+        resting_hr: r.resting_hr,
+        avg_hr: r.avg_hr,
+        hrv: r.hrv !== null && r.hrv !== undefined ? Number(r.hrv) : null,
+        weight_kg: r.weight_kg !== null && r.weight_kg !== undefined ? Number(r.weight_kg) : null,
+        raw_json: isPlainObject(r.raw_json) ? r.raw_json : null,
+      });
     }
 
     let upsertedDays: unknown[] = [];
 
     if (days.length > 0) {
       const rows = days.map((d) => {
-        const prev = existingCalMap.get(d.date);
+        const prev = existingMapByDate.get(d.date);
         const rawCal = d.active_calories ?? prev?.active_calories ?? null;
         const effectiveSteps = d.steps ?? prev?.steps ?? 0;
         const workoutTotal = workoutCalsByDate.get(d.date) ?? 0;
@@ -146,19 +181,38 @@ export async function POST(request: NextRequest) {
         });
         const shouldPreserveExisting =
           typeof d.active_calories === "number" &&
-          d.active_calories < 25 &&
+          d.active_calories < Math.max(25, Math.round(workoutTotal * 0.5), Math.round(effectiveSteps * 0.02)) &&
           typeof prev?.active_calories === "number" &&
-          prev.active_calories >= 100;
+          prev.active_calories >= Math.max(100, resolved.kcal);
+
+        const hasNewStages = isPlainObject(d.raw_json) && isPlainObject(d.raw_json.sleep_stages);
+        const prevStages =
+          prev?.raw_json && isPlainObject(prev.raw_json.sleep_stages)
+            ? prev.raw_json.sleep_stages
+            : null;
 
         return {
-          ...d,
-          ...(resolved.kcal > 0 || d.active_calories !== undefined
-            ? {
-                active_calories: shouldPreserveExisting
-                  ? prev!.active_calories!
-                  : resolved.kcal,
-              }
-            : {}),
+          date: d.date,
+          steps: d.steps !== undefined ? (d.steps === 0 && prev?.steps ? prev.steps : d.steps) : (prev?.steps ?? null),
+          active_calories: shouldPreserveExisting
+            ? prev!.active_calories!
+            : d.active_calories !== undefined || resolved.kcal > 0
+              ? resolved.kcal
+              : (prev?.active_calories ?? null),
+          sleep_minutes:
+            d.sleep_minutes !== undefined
+              ? typeof prev?.sleep_minutes === "number" && !hasNewStages && prev.sleep_minutes > d.sleep_minutes
+                ? prev.sleep_minutes
+                : d.sleep_minutes
+              : (prev?.sleep_minutes ?? null),
+          resting_hr: d.resting_hr ?? prev?.resting_hr ?? null,
+          avg_hr: d.avg_hr ?? prev?.avg_hr ?? null,
+          hrv: d.hrv ?? prev?.hrv ?? null,
+          weight_kg: d.weight_kg ?? prev?.weight_kg ?? null,
+          raw_json: {
+            ...d.raw_json,
+            ...(!hasNewStages && prevStages ? { sleep_stages: prevStages } : {}),
+          },
           updated_at: nowIso,
         };
       });

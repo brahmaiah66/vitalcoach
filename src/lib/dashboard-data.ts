@@ -206,9 +206,36 @@ function buildLiveDashboard(params: {
   )?.sleep_minutes;
   const sleepMinutes = latest.sleep_minutes ?? 0;
   const sleepQuality = sleepPending ? 0 : estimateSleepQuality(sleepMinutes);
-  const deepMinutes = Math.round(sleepMinutes * 0.22);
-  const remMinutes = Math.round(sleepMinutes * 0.24);
-  const lightMinutes = Math.max(0, sleepMinutes - deepMinutes - remMinutes);
+
+  const rawStages =
+    latest.raw_json &&
+    typeof latest.raw_json === "object" &&
+    "sleep_stages" in latest.raw_json &&
+    latest.raw_json.sleep_stages &&
+    typeof latest.raw_json.sleep_stages === "object"
+      ? (latest.raw_json.sleep_stages as Record<string, unknown>)
+      : null;
+
+  const hasRecordedStages =
+    rawStages !== null &&
+    (typeof rawStages.deep_minutes === "number" ||
+      typeof rawStages.rem_minutes === "number" ||
+      typeof rawStages.light_minutes === "number");
+
+  const deepMinutes = hasRecordedStages
+    ? Math.max(0, Math.round(Number(rawStages!.deep_minutes ?? 0)))
+    : Math.round(sleepMinutes * 0.22);
+  const remMinutes = hasRecordedStages
+    ? Math.max(0, Math.round(Number(rawStages!.rem_minutes ?? 0)))
+    : Math.round(sleepMinutes * 0.24);
+  const lightMinutes = hasRecordedStages
+    ? Math.max(0, Math.round(Number(rawStages!.light_minutes ?? 0)))
+    : Math.max(0, sleepMinutes - deepMinutes - remMinutes);
+
+  const stageSum = Math.max(1, deepMinutes + remMinutes + lightMinutes);
+  const deepPercent = Math.round((deepMinutes / stageSum) * 100);
+  const remPercent = Math.round((remMinutes / stageSum) * 100);
+  const lightPercent = Math.max(0, 100 - deepPercent - remPercent);
 
   const stepsCount = latest.steps ?? 0;
   const stepsTarget = profile.daily_step_target || 10000;
@@ -275,6 +302,9 @@ function buildLiveDashboard(params: {
         deep: formatMinutes(deepMinutes),
         rem: formatMinutes(remMinutes),
         light: formatMinutes(lightMinutes),
+        deepPercent,
+        remPercent,
+        lightPercent,
       },
     },
     restingHeartRate: {
@@ -416,7 +446,7 @@ function buildLiveDashboard(params: {
 }
 
 const METRIC_SELECT =
-  "date, steps, active_calories, sleep_minutes, resting_hr, avg_hr, hrv, weight_kg";
+  "date, steps, active_calories, sleep_minutes, resting_hr, avg_hr, hrv, weight_kg, raw_json";
 
 export async function getDashboardData(options?: {
   date?: string;

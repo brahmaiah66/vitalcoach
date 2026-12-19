@@ -21,6 +21,9 @@ export interface DailyMetricSummary {
       deep: string;
       rem: string;
       light: string;
+      deepPercent?: number;
+      remPercent?: number;
+      lightPercent?: number;
     };
   };
   restingHeartRate: {

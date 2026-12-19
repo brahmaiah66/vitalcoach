@@ -243,9 +243,18 @@ export function HeroBento({ metrics }: { metrics: DailyMetricSummary }) {
             <div className="space-y-1.5">
               {sleep.hoursDecimal > 0 ? (
                 <div className="flex h-1.5 w-full gap-1 overflow-hidden rounded-full">
-                  <div className="h-full w-[22%] rounded-full bg-emerald-500" />
-                  <div className="h-full w-[24%] rounded-full bg-emerald-400/60" />
-                  <div className="h-full w-[54%] rounded-full bg-zinc-700" />
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: `${sleep.stages.deepPercent ?? 22}%` }}
+                  />
+                  <div
+                    className="h-full rounded-full bg-emerald-400/60"
+                    style={{ width: `${sleep.stages.remPercent ?? 24}%` }}
+                  />
+                  <div
+                    className="h-full rounded-full bg-zinc-700"
+                    style={{ width: `${sleep.stages.lightPercent ?? 54}%` }}
+                  />
                 </div>
               ) : (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90" />
