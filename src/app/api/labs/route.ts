@@ -1,10 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { deriveLabActionPlan } from "@/lib/analytics/lab-action-plan";
 import {
   getSupabaseAdminClient,
   getSupabaseServerReadClient,
 } from "@/lib/supabase/server";
+import type { LabReportRow } from "@/lib/supabase/types";
 
 const BiomarkerSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -70,10 +72,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const derivedPlan = deriveLabActionPlan({
+    id: "pending",
+    report_date: parsed.data.report_date,
+    lab_name: parsed.data.lab_name,
+    category: parsed.data.category,
+    biomarkers_json: parsed.data.biomarkers_json,
+    summary: parsed.data.summary ?? null,
+    file_name: parsed.data.file_name ?? null,
+    created_at: new Date().toISOString(),
+  } as LabReportRow);
+
   const { data, error } = await supabase
     .from("lab_reports")
     .insert({
       ...parsed.data,
+      action_plan_json: derivedPlan ?? {},
       summary: parsed.data.summary ?? null,
       file_name: parsed.data.file_name ?? null,
     })
@@ -87,8 +101,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  revalidatePath("/");
   revalidatePath("/labs");
   revalidatePath("/coach");
+  revalidatePath("/insights");
 
   return NextResponse.json({ ok: true, report: data }, { status: 201 });
 }
@@ -115,8 +131,10 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
+  revalidatePath("/");
   revalidatePath("/labs");
   revalidatePath("/coach");
+  revalidatePath("/insights");
 
   return NextResponse.json({ ok: true });
 }

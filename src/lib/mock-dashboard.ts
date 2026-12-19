@@ -15,6 +15,7 @@ export interface DailyMetricSummary {
     durationLabel: string;
     hoursDecimal: number;
     qualityPercent: number;
+    pending?: boolean;
     tone: MetricTone;
     stages: {
       deep: string;
@@ -38,6 +39,7 @@ export interface DailyMetricSummary {
   };
   activeCalories: {
     kcal: number;
+    percentOfTarget?: number;
     deltaLabel: string;
     strainLabel: string;
     averageLabel: string;
@@ -106,6 +108,7 @@ export const TODAY_METRICS: DailyMetricSummary = {
   },
   activeCalories: {
     kcal: 640,
+    percentOfTarget: 76,
     deltaLabel: "+5% vs 7d avg",
     strainLabel: "Moderate Strain",
     averageLabel: "7d daily average: 610 kcal",

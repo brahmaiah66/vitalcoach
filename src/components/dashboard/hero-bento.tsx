@@ -223,10 +223,10 @@ export function HeroBento({ metrics }: { metrics: DailyMetricSummary }) {
               variant="outline"
               className={cn(
                 "rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums",
-                toneBadgeClass(sleep.tone)
+                toneBadgeClass(sleep.pending ? "neutral" : sleep.tone)
               )}
             >
-              {sleep.qualityPercent}% Quality
+              {sleep.pending ? "Pending Sync" : `${sleep.qualityPercent}% Quality`}
             </Badge>
           </CardHeader>
 
@@ -241,15 +241,25 @@ export function HeroBento({ metrics }: { metrics: DailyMetricSummary }) {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex h-1.5 w-full gap-1 overflow-hidden rounded-full">
-                <div className="h-full w-[24%] rounded-full bg-emerald-500" />
-                <div className="h-full w-[25%] rounded-full bg-emerald-400/60" />
-                <div className="h-full w-[51%] rounded-full bg-zinc-700" />
-              </div>
+              {sleep.hoursDecimal > 0 ? (
+                <div className="flex h-1.5 w-full gap-1 overflow-hidden rounded-full">
+                  <div className="h-full w-[22%] rounded-full bg-emerald-500" />
+                  <div className="h-full w-[24%] rounded-full bg-emerald-400/60" />
+                  <div className="h-full w-[54%] rounded-full bg-zinc-700" />
+                </div>
+              ) : (
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90" />
+              )}
               <div className="flex items-center justify-between text-[11px] text-zinc-500 tabular-nums">
-                <span>Deep {sleep.stages.deep}</span>
-                <span>REM {sleep.stages.rem}</span>
-                <span>Light {sleep.stages.light}</span>
+                {sleep.pending ? (
+                  <span>Overnight sleep has not synced yet</span>
+                ) : (
+                  <>
+                    <span>Deep {sleep.stages.deep}</span>
+                    <span>REM {sleep.stages.rem}</span>
+                    <span>Light {sleep.stages.light}</span>
+                  </>
+                )}
               </div>
             </div>
           </CardContent>
@@ -364,7 +374,12 @@ export function HeroBento({ metrics }: { metrics: DailyMetricSummary }) {
 
             <div className="space-y-1.5">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90">
-                <div className="h-full w-[76%] rounded-full bg-amber-500" />
+                <div
+                  className="h-full rounded-full bg-amber-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, activeCalories.percentOfTarget ?? (activeCalories.kcal > 0 ? 76 : 0)))}%`,
+                  }}
+                />
               </div>
               <p className="text-[11px] text-zinc-500 tabular-nums">
                 {activeCalories.averageLabel}

@@ -4,6 +4,7 @@ import { QuickWaterBar } from "@/components/dashboard/quick-water-bar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { WorkoutRow } from "@/lib/supabase/types";
+import { resolveWorkoutDisplayCalories } from "@/lib/workout-calories";
 
 function formatPending(
   consumed: number,
@@ -198,6 +199,7 @@ export function DailyContextStrip({
             <ul className="space-y-2">
               {workouts.slice(0, 3).map((w) => {
                 const vol = Number(w.total_volume_kg || 0);
+                const resolvedCal = resolveWorkoutDisplayCalories(w);
                 return (
                   <li
                     key={w.id}
@@ -215,7 +217,7 @@ export function DailyContextStrip({
                       variant="outline"
                       className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] text-amber-400 tabular-nums"
                     >
-                      {w.calories_burned ?? 0} kcal
+                      {resolvedCal.estimated ? `~${resolvedCal.kcal}` : resolvedCal.kcal} kcal
                     </Badge>
                   </li>
                 );

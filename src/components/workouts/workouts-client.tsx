@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { WorkoutExercise, WorkoutRow } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
+import { resolveWorkoutDisplayCalories } from "@/lib/workout-calories";
 
 const PRESET_TYPES = [
   "Walking",
@@ -47,6 +48,12 @@ export function WorkoutsClient({
   const [daysWindow, setDaysWindow] = React.useState<7 | 30 | 90 | 0>(30);
   const [loadingWindow, setLoadingWindow] = React.useState(false);
   const [showForm, setShowForm] = React.useState(false);
+
+  React.useEffect(() => {
+    if (daysWindow <= 30) {
+      setWorkouts(initialWorkouts);
+    }
+  }, [initialWorkouts, daysWindow]);
 
   async function handleWindowChange(nextWindow: 7 | 30 | 90 | 0) {
     setDaysWindow(nextWindow);
@@ -123,7 +130,7 @@ export function WorkoutsClient({
   const stats = React.useMemo(() => {
     const totalMinutes = filtered.reduce((s, w) => s + w.duration_minutes, 0);
     const totalCalories = filtered.reduce(
-      (s, w) => s + (w.calories_burned ?? 0),
+      (s, w) => s + resolveWorkoutDisplayCalories(w).kcal,
       0
     );
     const hrs = filtered
@@ -645,14 +652,17 @@ export function WorkoutsClient({
                       >
                         {w.duration_minutes} min
                       </Badge>
-                      {w.calories_burned !== null && (
-                        <Badge
-                          variant="outline"
-                          className="border-amber-500/25 bg-amber-500/10 text-xs text-amber-400 tabular-nums"
-                        >
-                          {w.calories_burned} kcal
-                        </Badge>
-                      )}
+                      {(() => {
+                        const resolvedCal = resolveWorkoutDisplayCalories(w);
+                        return (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/25 bg-amber-500/10 text-xs text-amber-400 tabular-nums"
+                          >
+                            {resolvedCal.estimated ? `~${resolvedCal.kcal}` : resolvedCal.kcal} kcal
+                          </Badge>
+                        );
+                      })()}
                       {w.avg_hr !== null && (
                         <Badge
                           variant="outline"

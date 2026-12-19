@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const typeFilter = searchParams.get("type")?.trim();
   const daysParam = Number(searchParams.get("days") ?? "30");
-  const limitParam = Math.min(200, Math.max(1, Number(searchParams.get("limit") ?? "100")));
+  const limitParam = Math.min(500, Math.max(1, Number(searchParams.get("limit") ?? "100")));
 
   let query = supabase
     .from("workouts")
@@ -136,6 +136,7 @@ export async function POST(request: NextRequest) {
 
   revalidatePath("/");
   revalidatePath("/workouts");
+  revalidatePath("/insights");
   revalidatePath("/coach");
 
   return NextResponse.json({ ok: true, workout: data }, { status: 201 });
@@ -165,6 +166,7 @@ export async function DELETE(request: NextRequest) {
 
   revalidatePath("/");
   revalidatePath("/workouts");
+  revalidatePath("/insights");
 
   return NextResponse.json({ ok: true });
 }
@@ -218,6 +220,7 @@ export async function PATCH(request: NextRequest) {
 
   revalidatePath("/");
   revalidatePath("/workouts");
+  revalidatePath("/insights");
   revalidatePath("/coach");
 
   return NextResponse.json({ ok: true, workout: data });

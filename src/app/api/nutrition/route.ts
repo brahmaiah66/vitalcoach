@@ -5,6 +5,10 @@ import {
   getSupabaseAdminClient,
   getSupabaseServerReadClient,
 } from "@/lib/supabase/server";
+import {
+  resolveEffectiveActiveCalories,
+  resolveWorkoutDisplayCalories,
+} from "@/lib/workout-calories";
 
 const ManualMealSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -45,7 +49,39 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ meals: data ?? [] });
+  let activeBurnKcal: number | null = null;
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [mRes, wRes, pRes] = await Promise.all([
+      supabase
+        .from("daily_metrics")
+        .select("steps, active_calories")
+        .eq("date", date)
+        .maybeSingle(),
+      supabase
+        .from("workouts")
+        .select("type, duration_minutes, calories_burned, avg_hr")
+        .eq("date", date),
+      supabase
+        .from("athlete_profile")
+        .select("weight_kg")
+        .eq("id", "default")
+        .maybeSingle(),
+    ]);
+    const wTotal = (wRes.data ?? []).reduce(
+      (s, w) => s + resolveWorkoutDisplayCalories(w, pRes.data?.weight_kg).kcal,
+      0
+    );
+    if (mRes.data || wTotal > 0) {
+      const resolved = resolveEffectiveActiveCalories({
+        rawActiveCalories: mRes.data?.active_calories,
+        steps: mRes.data?.steps,
+        workoutCaloriesTotal: wTotal,
+      });
+      activeBurnKcal = resolved.kcal > 0 ? resolved.kcal : null;
+    }
+  }
+
+  return NextResponse.json({ meals: data ?? [], activeBurnKcal });
 }
 
 export async function POST(request: NextRequest) {
@@ -121,6 +157,8 @@ export async function DELETE(request: NextRequest) {
 
   revalidatePath("/");
   revalidatePath("/nutrition");
+  revalidatePath("/coach");
+  revalidatePath("/insights");
 
   return NextResponse.json({ ok: true });
 }

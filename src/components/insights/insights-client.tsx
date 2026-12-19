@@ -88,6 +88,11 @@ export function InsightsClient({
   const { triad, strain, sleepDebt, intradayCurve, history, correlations, latestCheckin } =
     initialBundle;
 
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [chartTab, setChartTab] = React.useState<"autonomic" | "strain" | "sleep">(
     "autonomic"
   );
@@ -308,39 +313,43 @@ export function InsightsClient({
             </p>
           </CardHeader>
           <CardContent className="h-56 p-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={intradayCurve} margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="time" stroke="#71717A" fontSize={11} tickLine={false} />
-                <YAxis domain={[0, 100]} stroke="#71717A" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#09090B",
-                    borderColor: "#27272A",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="battery"
-                  name="Battery %"
-                  stroke="#10B981"
-                  fill="#10B981"
-                  fillOpacity={0.18}
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="stress"
-                  name="Stress %"
-                  stroke="#F59E0B"
-                  fill="#F59E0B"
-                  fillOpacity={0.12}
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {mounted ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={intradayCurve} margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
+                  <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="time" stroke="#71717A" fontSize={11} tickLine={false} />
+                  <YAxis domain={[0, 100]} stroke="#71717A" fontSize={11} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#09090B",
+                      borderColor: "#27272A",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="battery"
+                    name="Battery %"
+                    stroke="#10B981"
+                    fill="#10B981"
+                    fillOpacity={0.18}
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="stress"
+                    name="Stress %"
+                    stroke="#F59E0B"
+                    fill="#F59E0B"
+                    fillOpacity={0.12}
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full w-full rounded-lg border border-[#27272A]/60 bg-[#09090B]/40" />
+            )}
           </CardContent>
         </Card>
 
@@ -419,7 +428,9 @@ export function InsightsClient({
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Last Night</span>
                   <span className="font-medium text-zinc-100">
-                    {formatMinutes(sleepDebt.actualSleepMinutes)}
+                    {sleepDebt.sleepPending
+                      ? "Pending sync"
+                      : formatMinutes(sleepDebt.actualSleepMinutes)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -431,7 +442,9 @@ export function InsightsClient({
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Today&apos;s Deficit</span>
                   <span className="font-medium text-zinc-200">
-                    {formatMinutes(sleepDebt.debtTodayMinutes)}
+                    {sleepDebt.sleepPending
+                      ? "Pending sync"
+                      : formatMinutes(sleepDebt.debtTodayMinutes)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -487,7 +500,7 @@ export function InsightsClient({
             <div className="flex h-full items-center justify-center text-xs text-zinc-500">
               Sync Samsung Health data to unlock multi-day trends.
             </div>
-          ) : (
+          ) : mounted ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={history} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <CartesianGrid stroke="#27272A" strokeDasharray="3 3" vertical={false} />
@@ -559,6 +572,8 @@ export function InsightsClient({
                 )}
               </ComposedChart>
             </ResponsiveContainer>
+          ) : (
+            <div className="h-full w-full rounded-lg border border-[#27272A]/60 bg-[#09090B]/40" />
           )}
         </CardContent>
       </Card>

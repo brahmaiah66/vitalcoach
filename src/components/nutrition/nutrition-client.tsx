@@ -128,12 +128,14 @@ export function NutritionClient({
   const router = useRouter();
   const [date, setDate] = React.useState(selectedDate);
   const [meals, setMeals] = React.useState<MealLogRow[]>(initialMeals);
+  const [burnKcal, setBurnKcal] = React.useState<number | null>(activeBurnKcal);
   const [mode, setMode] = React.useState<"ai" | "manual">("ai");
 
   React.useEffect(() => {
     setDate(selectedDate);
     setMeals(initialMeals);
-  }, [selectedDate, initialMeals]);
+    setBurnKcal(activeBurnKcal);
+  }, [selectedDate, initialMeals, activeBurnKcal]);
 
   // AI photo analyzer state
   const [mealType, setMealType] = React.useState<MealType>("lunch");
@@ -178,8 +180,12 @@ export function NutritionClient({
     router.push(`/nutrition?date=${nextDate}`);
     const res = await fetch(`/api/nutrition?date=${encodeURIComponent(nextDate)}`);
     if (res.ok) {
-      const json = (await res.json()) as { meals?: MealLogRow[] };
+      const json = (await res.json()) as {
+        meals?: MealLogRow[];
+        activeBurnKcal?: number | null;
+      };
       setMeals(json.meals ?? []);
+      setBurnKcal(json.activeBurnKcal ?? null);
     }
   }
 
@@ -383,7 +389,7 @@ export function NutritionClient({
               {profile.daily_calorie_target - totals.calories >= 0
                 ? `${(profile.daily_calorie_target - totals.calories).toLocaleString("en-US")} kcal pending`
                 : `Over by ${Math.abs(profile.daily_calorie_target - totals.calories).toLocaleString("en-US")} kcal`}
-              {activeBurnKcal !== null ? ` · Burn ${activeBurnKcal}` : ""}
+              {burnKcal !== null ? ` · Burn ${burnKcal}` : ""}
             </p>
           </Card>
 

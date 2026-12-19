@@ -276,7 +276,10 @@ export function normalizeHealthConnectBatch(body: unknown): {
       case "steps": {
         const count = readNumber(record.count ?? record.steps ?? record.value);
         if (count !== null && count >= 0) {
-          acc.steps += Math.round(count);
+          acc.steps =
+            record.aggregated === true
+              ? Math.round(count)
+              : acc.steps + Math.round(count);
           acc.hasSteps = true;
         }
         break;
@@ -284,7 +287,10 @@ export function normalizeHealthConnectBatch(body: unknown): {
       case "calories": {
         const kcal = readEnergyKcal(record);
         if (kcal !== null && kcal >= 0) {
-          acc.activeCalories += Math.round(kcal);
+          acc.activeCalories =
+            record.aggregated === true
+              ? Math.round(kcal)
+              : acc.activeCalories + Math.round(kcal);
           acc.hasCalories = true;
         }
         break;

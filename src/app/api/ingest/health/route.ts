@@ -8,6 +8,10 @@ import {
   normalizeHealthConnectBatch,
 } from "@/lib/health-connect";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  estimateWorkoutCalories,
+  resolveEffectiveActiveCalories,
+} from "@/lib/workout-calories";
 
 type NumericFieldRule = {
   integer: boolean;
@@ -78,10 +82,86 @@ export async function POST(request: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
+
+    const [{ data: profileRow }, { data: existingDailyRows }] = await Promise.all([
+      supabase
+        .from("athlete_profile")
+        .select("weight_kg")
+        .eq("id", "default")
+        .maybeSingle(),
+      days.length > 0
+        ? supabase
+            .from("daily_metrics")
+            .select("date, steps, active_calories, weight_kg")
+            .in(
+              "date",
+              days.map((d) => d.date)
+            )
+        : Promise.resolve({ data: [] as Array<{ date: string; steps: number | null; active_calories: number | null; weight_kg: number | null }> }),
+    ]);
+
+    const weightFromDays = days.find((d) => typeof d.weight_kg === "number")?.weight_kg;
+    const refWeightKg =
+      Number(profileRow?.weight_kg ?? weightFromDays ?? existingDailyRows?.find((r) => r.weight_kg)?.weight_kg ?? 80) || 80;
+
+    // Enrich any synced workout missing calories_burned using athlete weight + MET formula
+    const enrichedWorkouts = workouts.map((w) => {
+      const kcal =
+        typeof w.calories_burned === "number" && w.calories_burned > 0
+          ? w.calories_burned
+          : estimateWorkoutCalories({
+              type: w.type,
+              durationMinutes: w.duration_minutes,
+              avgHr: w.avg_hr,
+              weightKg: refWeightKg,
+            });
+      return { ...w, calories_burned: kcal };
+    });
+
+    const workoutCalsByDate = new Map<string, number>();
+    for (const w of enrichedWorkouts) {
+      workoutCalsByDate.set(
+        w.date,
+        (workoutCalsByDate.get(w.date) ?? 0) + Number(w.calories_burned || 0)
+      );
+    }
+
+    const existingCalMap = new Map<string, { steps: number | null; active_calories: number | null }>();
+    for (const r of existingDailyRows ?? []) {
+      existingCalMap.set(r.date, { steps: r.steps, active_calories: r.active_calories });
+    }
+
     let upsertedDays: unknown[] = [];
 
     if (days.length > 0) {
-      const rows = days.map((d) => ({ ...d, updated_at: nowIso }));
+      const rows = days.map((d) => {
+        const prev = existingCalMap.get(d.date);
+        const rawCal = d.active_calories ?? prev?.active_calories ?? null;
+        const effectiveSteps = d.steps ?? prev?.steps ?? 0;
+        const workoutTotal = workoutCalsByDate.get(d.date) ?? 0;
+        const resolved = resolveEffectiveActiveCalories({
+          rawActiveCalories: rawCal,
+          steps: effectiveSteps,
+          workoutCaloriesTotal: workoutTotal,
+        });
+        const shouldPreserveExisting =
+          typeof d.active_calories === "number" &&
+          d.active_calories < 25 &&
+          typeof prev?.active_calories === "number" &&
+          prev.active_calories >= 100;
+
+        return {
+          ...d,
+          ...(resolved.kcal > 0 || d.active_calories !== undefined
+            ? {
+                active_calories: shouldPreserveExisting
+                  ? prev!.active_calories!
+                  : resolved.kcal,
+              }
+            : {}),
+          updated_at: nowIso,
+        };
+      });
       const { data, error } = await supabase
         .from("daily_metrics")
         .upsert(rows, { onConflict: "date" })
@@ -97,22 +177,78 @@ export async function POST(request: NextRequest) {
     }
 
     let insertedWorkouts = 0;
-    if (workouts.length > 0) {
-      const { data: workoutData, error: workoutErr } = await supabase
+    if (enrichedWorkouts.length > 0) {
+      const wDates = enrichedWorkouts.map((w) => w.date).sort();
+      const { data: existingWorkouts } = await supabase
         .from("workouts")
-        .insert(workouts)
-        .select("id");
+        .select("id, date, type, duration_minutes, calories_burned, avg_hr")
+        .gte("date", wDates[0])
+        .lte("date", wDates[wDates.length - 1]);
 
-      if (workoutErr) {
-        return NextResponse.json(
-          { error: "Failed to insert Health Connect workouts", details: workoutErr.message },
-          { status: 500 }
-        );
+      const existingMap = new Map<
+        string,
+        { id: string; calories_burned: number | null; avg_hr: number | null }
+      >();
+      for (const ew of existingWorkouts ?? []) {
+        existingMap.set(`${ew.date}|${ew.type}|${ew.duration_minutes}`, {
+          id: ew.id,
+          calories_burned: ew.calories_burned,
+          avg_hr: ew.avg_hr,
+        });
       }
-      insertedWorkouts = workoutData?.length ?? 0;
+
+      const toInsert: typeof enrichedWorkouts = [];
+      for (const w of enrichedWorkouts) {
+        const key = `${w.date}|${w.type}|${w.duration_minutes}`;
+        const existing = existingMap.get(key);
+        if (!existing) {
+          existingMap.set(key, {
+            id: "pending",
+            calories_burned: w.calories_burned,
+            avg_hr: w.avg_hr ?? null,
+          });
+          toInsert.push(w);
+        } else if (
+          existing.id !== "pending" &&
+          ((!existing.calories_burned || existing.calories_burned <= 0) &&
+            w.calories_burned > 0 ||
+            (existing.avg_hr === null && w.avg_hr !== undefined))
+        ) {
+          await supabase
+            .from("workouts")
+            .update({
+              calories_burned:
+                existing.calories_burned && existing.calories_burned > 0
+                  ? existing.calories_burned
+                  : w.calories_burned,
+              ...(existing.avg_hr === null && w.avg_hr !== undefined
+                ? { avg_hr: w.avg_hr }
+                : {}),
+            })
+            .eq("id", existing.id);
+        }
+      }
+
+      if (toInsert.length > 0) {
+        const { data: workoutData, error: workoutErr } = await supabase
+          .from("workouts")
+          .insert(toInsert)
+          .select("id");
+
+        if (workoutErr) {
+          return NextResponse.json(
+            { error: "Failed to insert Health Connect workouts", details: workoutErr.message },
+            { status: 500 }
+          );
+        }
+        insertedWorkouts = workoutData?.length ?? 0;
+      }
     }
 
     revalidatePath("/");
+    revalidatePath("/workouts");
+    revalidatePath("/insights");
+    revalidatePath("/coach");
 
     return NextResponse.json(
       {

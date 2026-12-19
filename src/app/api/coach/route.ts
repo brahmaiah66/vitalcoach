@@ -6,7 +6,7 @@ import {
   STRICT_COACH_SYSTEM_RULES,
 } from "@/lib/ai/grounding";
 import {
-  getCoachLanguageModel,
+  getCoachModelCandidates,
   getModelConfigStatus,
 } from "@/lib/ai/provider";
 import {
@@ -84,8 +84,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const aiModel = getCoachLanguageModel();
-  if (!aiModel) {
+  const candidates = getCoachModelCandidates();
+  if (candidates.length === 0) {
     return NextResponse.json(
       {
         error: "AI provider key is not configured.",
@@ -123,27 +123,61 @@ export async function POST(request: NextRequest) {
   }
 
   const contextBlock = formatGroundingPromptBlock(ctx);
-
-  const result = streamText({
-    model: aiModel.model,
-    system: `${STRICT_COACH_SYSTEM_RULES}
+  const systemPrompt = `${STRICT_COACH_SYSTEM_RULES}
 
 Additional Coaching Guidance:
 - Cite exact dates and numbers from the athlete's recorded data when answering (e.g., "On Dec 18 your sleep was 3h 43m and HRV was 49 ms").
 - Combine biometrics, workouts, logged nutrition, and lab reports to act as a unified Performance, Fitness & Nutrition Coach.
 - Keep responses well-structured, concise, and practical.
 
-${contextBlock}`,
-    messages: [...history, { role: "user", content: userMessage }],
-    onFinish: async ({ text }) => {
-      if (supabaseAdmin && text.trim()) {
+${contextBlock}`;
+  const fullMessages = [...history, { role: "user" as const, content: userMessage }];
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let fullText = "";
+      for (const candidate of candidates) {
+        let emittedFromCandidate = false;
+        try {
+          const result = streamText({
+            model: candidate.model,
+            system: systemPrompt,
+            messages: fullMessages,
+          });
+
+          for await (const delta of result.textStream) {
+            if (!delta) continue;
+            emittedFromCandidate = true;
+            fullText += delta;
+            controller.enqueue(encoder.encode(delta));
+          }
+
+          if (emittedFromCandidate) {
+            break;
+          }
+        } catch {
+          if (emittedFromCandidate) {
+            break;
+          }
+        }
+      }
+
+      if (supabaseAdmin && fullText.trim()) {
         await supabaseAdmin.from("coach_messages").insert({
           role: "assistant",
-          content: text,
+          content: fullText,
         });
       }
+      controller.close();
     },
   });
 
-  return result.toTextStreamResponse();
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache",
+    },
+  });
 }

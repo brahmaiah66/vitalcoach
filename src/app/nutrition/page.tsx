@@ -3,7 +3,11 @@ import { NutritionClient } from "@/components/nutrition/nutrition-client";
 import { DEFAULT_ATHLETE_PROFILE } from "@/lib/ai/grounding";
 import { getModelConfigStatus } from "@/lib/ai/provider";
 import { getSupabaseServerReadClient } from "@/lib/supabase/server";
-import type { AthleteProfileRow, MealLogRow } from "@/lib/supabase/types";
+import type { AthleteProfileRow, MealLogRow, WorkoutRow } from "@/lib/supabase/types";
+import {
+  resolveEffectiveActiveCalories,
+  resolveWorkoutDisplayCalories,
+} from "@/lib/workout-calories";
 
 export const dynamic = "force-dynamic";
 
@@ -29,16 +33,16 @@ export default async function NutritionPage({
 
   if (supabase) {
     // Single parallel round-trip
-    const [metricRes, profileRes, mealsRes, recentMealDatesRes] = await Promise.all([
+    const [metricRes, profileRes, mealsRes, recentMealDatesRes, workoutsRes] = await Promise.all([
       requestedDate
         ? supabase
             .from("daily_metrics")
-            .select("date, active_calories")
+            .select("date, steps, active_calories")
             .eq("date", requestedDate)
             .maybeSingle()
         : supabase
             .from("daily_metrics")
-            .select("date, active_calories")
+            .select("date, steps, active_calories")
             .order("date", { ascending: false })
             .limit(1)
             .maybeSingle(),
@@ -64,6 +68,11 @@ export default async function NutritionPage({
         .select("date")
         .order("date", { ascending: false })
         .limit(40),
+      supabase
+        .from("workouts")
+        .select("date, type, duration_minutes, calories_burned, avg_hr")
+        .order("date", { ascending: false })
+        .limit(30),
     ]);
 
     const rawMeals = (mealsRes.data ?? []) as MealLogRow[];
@@ -84,7 +93,33 @@ export default async function NutritionPage({
     if (profileRes.data) {
       profile = profileRes.data as AthleteProfileRow;
     }
-    activeBurnKcal = metricRes.data?.active_calories ?? null;
+
+    const dayMetric =
+      metricRes.data?.date === selectedDate
+        ? metricRes.data
+        : (
+            await supabase
+              .from("daily_metrics")
+              .select("date, steps, active_calories")
+              .eq("date", selectedDate)
+              .maybeSingle()
+          ).data;
+
+    const dayWorkouts = ((workoutsRes.data ?? []) as WorkoutRow[]).filter(
+      (w) => w.date === selectedDate
+    );
+    const workoutCalTotal = dayWorkouts.reduce(
+      (s, w) => s + resolveWorkoutDisplayCalories(w, profile.weight_kg).kcal,
+      0
+    );
+    if (dayMetric || workoutCalTotal > 0) {
+      const resolvedBurn = resolveEffectiveActiveCalories({
+        rawActiveCalories: dayMetric?.active_calories,
+        steps: dayMetric?.steps,
+        workoutCaloriesTotal: workoutCalTotal,
+      });
+      activeBurnKcal = resolvedBurn.kcal > 0 ? resolvedBurn.kcal : null;
+    }
 
     meals = requestedDate
       ? rawMeals

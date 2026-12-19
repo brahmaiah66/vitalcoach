@@ -57,6 +57,10 @@ export function LabsClient({
   const [reports, setReports] = React.useState<LabReportRow[]>(initialReports);
   const [tab, setTab] = React.useState<"upload" | "manual">("upload");
 
+  React.useEffect(() => {
+    setReports(initialReports);
+  }, [initialReports]);
+
   // Upload / AI extraction
   const [file, setFile] = React.useState<File | null>(null);
   const [rawText, setRawText] = React.useState("");

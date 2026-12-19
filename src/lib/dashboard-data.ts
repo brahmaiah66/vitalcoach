@@ -9,6 +9,10 @@ import {
   TODAY_METRICS,
 } from "@/lib/mock-dashboard";
 import { getSupabaseServerReadClient } from "@/lib/supabase/server";
+import {
+  resolveEffectiveActiveCalories,
+  resolveWorkoutDisplayCalories,
+} from "@/lib/workout-calories";
 import type {
   AthleteProfileRow,
   DailyMetricRow,
@@ -78,8 +82,12 @@ function estimateSleepQuality(sleepMinutes: number): number {
   return Math.min(96, Math.max(55, Math.round((sleepMinutes / 480) * 90)));
 }
 
-function computeReadinessScore(latest: DailyMetricRow, avgRhr: number): number {
-  const sleepMinutes = latest.sleep_minutes ?? 420;
+function computeReadinessScore(
+  latest: DailyMetricRow,
+  avgRhr: number,
+  fallbackSleepMinutes?: number
+): number {
+  const sleepMinutes = latest.sleep_minutes ?? fallbackSleepMinutes ?? 420;
   const rhr = latest.resting_hr ?? avgRhr;
   const sleepComponent = Math.min(1, sleepMinutes / 460) * 52;
   const rhrDelta = avgRhr - rhr;
@@ -125,6 +133,19 @@ function buildLiveDashboard(params: {
 
   const latest = rowsDesc[0];
   const chronological = [...rowsDesc].reverse();
+  const refWeightKg = profile.weight_kg ?? latest.weight_kg ?? 80;
+
+  const normalizedWorkouts: WorkoutRow[] = dayWorkouts.map((w) => {
+    const resolved = resolveWorkoutDisplayCalories(w, refWeightKg);
+    return {
+      ...w,
+      calories_burned: resolved.kcal,
+    };
+  });
+  const dayWorkoutsKcalSum = normalizedWorkouts.reduce(
+    (sum, w) => sum + (w.calories_burned ?? 0),
+    0
+  );
 
   const baseline7d = rowsDesc.slice(0, 7);
   const rhrBaselineValues = baseline7d
@@ -142,28 +163,49 @@ function buildLiveDashboard(params: {
     rhrValues.length > 0
       ? rhrValues.reduce((a, b) => a + b, 0) / rhrValues.length
       : latest.resting_hr ?? 55;
-  const currentRhr = latest.resting_hr ?? Math.round(avgRhr7d);
+  const hasRecordedRhr =
+    typeof latest.resting_hr === "number" && latest.resting_hr > 0;
+  const currentRhr = hasRecordedRhr ? latest.resting_hr! : Math.round(avgRhr7d);
   const rhrDiff = Math.round(currentRhr - avgRhr);
   const minRhr = rhrValues.length > 0 ? Math.min(...rhrValues) : currentRhr;
   const maxRhr = rhrValues.length > 0 ? Math.max(...rhrValues) : currentRhr;
 
   const calorieValues = chronological
-    .map((r) => r.active_calories)
-    .filter((v): v is number => typeof v === "number" && v >= 0);
+    .map((r) =>
+      resolveEffectiveActiveCalories({
+        rawActiveCalories: r.active_calories,
+        steps: r.steps,
+        workoutCaloriesTotal: r.date === latest.date ? dayWorkoutsKcalSum : 0,
+      }).kcal
+    )
+    .filter((v) => v > 0);
   const avgCalories =
     calorieValues.length > 0
       ? Math.round(
           calorieValues.reduce((a, b) => a + b, 0) / calorieValues.length
         )
       : latest.active_calories ?? 0;
-  const currentCalories = latest.active_calories ?? 0;
+  const activeCalResolved = resolveEffectiveActiveCalories({
+    rawActiveCalories: latest.active_calories,
+    steps: latest.steps,
+    workoutCaloriesTotal: dayWorkoutsKcalSum,
+  });
+  const currentCalories = activeCalResolved.kcal;
   const calPctDiff =
     avgCalories > 0
       ? Math.round(((currentCalories - avgCalories) / avgCalories) * 100)
       : 0;
+  const calPercentOfTarget = Math.min(
+    100,
+    Math.round((currentCalories / Math.max(500, avgCalories)) * 100)
+  );
 
+  const sleepPending = latest.sleep_minutes === null || latest.sleep_minutes === undefined;
+  const priorSleepMinutes = rowsDesc.find(
+    (r) => typeof r.sleep_minutes === "number" && r.sleep_minutes > 0
+  )?.sleep_minutes;
   const sleepMinutes = latest.sleep_minutes ?? 0;
-  const sleepQuality = estimateSleepQuality(sleepMinutes);
+  const sleepQuality = sleepPending ? 0 : estimateSleepQuality(sleepMinutes);
   const deepMinutes = Math.round(sleepMinutes * 0.22);
   const remMinutes = Math.round(sleepMinutes * 0.24);
   const lightMinutes = Math.max(0, sleepMinutes - deepMinutes - remMinutes);
@@ -172,7 +214,11 @@ function buildLiveDashboard(params: {
   const stepsTarget = profile.daily_step_target || 10000;
   const stepsPercent = Math.min(100, Math.round((stepsCount / stepsTarget) * 100));
 
-  const readinessScore = computeReadinessScore(latest, avgRhr7d);
+  const readinessScore = computeReadinessScore(
+    latest,
+    avgRhr7d,
+    priorSleepMinutes ?? undefined
+  );
   const readinessTone = toneForScore(readinessScore);
   const readinessStatus =
     readinessTone === "optimal"
@@ -183,7 +229,7 @@ function buildLiveDashboard(params: {
 
   const prevReadiness =
     rowsDesc.length > 1
-      ? computeReadinessScore(rowsDesc[1], avgRhr7d)
+      ? computeReadinessScore(rowsDesc[1], avgRhr7d, priorSleepMinutes ?? undefined)
       : readinessScore;
   const readinessDelta = readinessScore - prevReadiness;
 
@@ -214,11 +260,13 @@ function buildLiveDashboard(params: {
       recoveryBalance: readinessScore,
     },
     sleep: {
-      durationLabel: formatMinutes(sleepMinutes),
-      hoursDecimal: Number((sleepMinutes / 60).toFixed(2)),
+      durationLabel: sleepPending ? "Pending" : formatMinutes(sleepMinutes),
+      hoursDecimal: sleepPending ? 0 : Number((sleepMinutes / 60).toFixed(2)),
       qualityPercent: sleepQuality,
-      tone:
-        sleepMinutes >= 420
+      pending: sleepPending,
+      tone: sleepPending
+        ? "neutral"
+        : sleepMinutes >= 420
           ? "optimal"
           : sleepMinutes >= 360
             ? "caution"
@@ -231,11 +279,12 @@ function buildLiveDashboard(params: {
     },
     restingHeartRate: {
       bpm: currentRhr,
-      deltaLabel:
-        rhrValues.length > 1
+      deltaLabel: !hasRecordedRhr
+        ? "7d baseline"
+        : rhrValues.length > 1
           ? `${rhrDiff > 0 ? "+" : ""}${rhrDiff} bpm vs ${rangeDays}d avg`
           : "Recorded reading",
-      tone: rhrDiff <= 0 ? "optimal" : "caution",
+      tone: !hasRecordedRhr ? "neutral" : rhrDiff <= 0 ? "optimal" : "caution",
       range7d: `${minRhr}–${maxRhr} bpm`,
       lowestLabel: `Lowest: ${minRhr} bpm`,
       samples7d: rhrValues.length > 0 ? rhrValues : [currentRhr],
@@ -248,12 +297,17 @@ function buildLiveDashboard(params: {
     },
     activeCalories: {
       kcal: currentCalories,
+      percentOfTarget: calPercentOfTarget,
       deltaLabel:
         calorieValues.length > 1
           ? `${calPctDiff >= 0 ? "+" : ""}${calPctDiff}% vs ${rangeDays}d avg`
-          : "Day active burn",
+          : activeCalResolved.estimated
+            ? "Est. from workouts/steps"
+            : "Day active burn",
       strainLabel,
-      averageLabel: `${chronological.length}d daily average: ${avgCalories.toLocaleString("en-US")} kcal`,
+      averageLabel: activeCalResolved.estimated
+        ? `Estimated from steps & workouts · ${chronological.length}d avg: ${avgCalories.toLocaleString("en-US")} kcal`
+        : `${chronological.length}d daily average: ${avgCalories.toLocaleString("en-US")} kcal`,
       tone: currentCalories >= 700 ? "alert" : "caution",
     },
   };
@@ -261,14 +315,19 @@ function buildLiveDashboard(params: {
   const trend: SevenDayTrendPoint[] = chronological.map((row) => {
     const mins = row.sleep_minutes ?? 0;
     const { weekday, monthDay } = formatShortDate(row.date);
+    const rowCal = resolveEffectiveActiveCalories({
+      rawActiveCalories: row.active_calories,
+      steps: row.steps,
+      workoutCaloriesTotal: row.date === latest.date ? dayWorkoutsKcalSum : 0,
+    }).kcal;
     return {
       isoDate: row.date,
       day: rangeDays > 7 ? monthDay : weekday,
       fullDate: monthDay,
       sleepHours: Number((mins / 60).toFixed(2)),
-      sleepFormatted: formatMinutes(mins),
-      sleepQuality: estimateSleepQuality(mins),
-      activeCalories: row.active_calories ?? 0,
+      sleepFormatted: row.sleep_minutes === null ? "Pending" : formatMinutes(mins),
+      sleepQuality: row.sleep_minutes === null ? 0 : estimateSleepQuality(mins),
+      activeCalories: rowCal,
     };
   });
 
@@ -299,13 +358,13 @@ function buildLiveDashboard(params: {
           : "Prioritize Recovery & Mobility",
     intensityLabel,
     intensityTone: readinessTone,
-    summary: `Recorded telemetry for ${headerLabel} shows ${readinessScore}% readiness after ${formatMinutes(sleepMinutes)} of sleep, resting HR of ${currentRhr} bpm${latest.hrv ? `, HRV ${Math.round(latest.hrv)} ms` : ""}, and ${currentCalories.toLocaleString("en-US")} active kcal burned.`,
+    summary: `Recorded telemetry for ${headerLabel} shows ${readinessScore}% readiness${sleepPending ? " (overnight sleep pending sync)" : ` after ${formatMinutes(sleepMinutes)} of sleep`}, ${hasRecordedRhr ? "resting HR" : "7d baseline RHR"} of ${currentRhr} bpm${latest.hrv ? `, HRV ${Math.round(latest.hrv)} ms` : ""}, and ${currentCalories.toLocaleString("en-US")} active kcal${activeCalResolved.estimated ? " (est.)" : " burned"}.`,
     prescription: [
       {
         label: "Primary Session",
         detail:
-          dayWorkouts.length > 0
-            ? `${dayWorkouts.length} workout${dayWorkouts.length === 1 ? "" : "s"} logged on ${headerLabel} (${dayWorkouts.map((w) => `${w.type} ${w.duration_minutes}m`).slice(0, 2).join(", ")}).`
+          normalizedWorkouts.length > 0
+            ? `${normalizedWorkouts.length} workout${normalizedWorkouts.length === 1 ? "" : "s"} logged on ${headerLabel} (${normalizedWorkouts.map((w) => `${w.type} ${w.duration_minutes}m`).slice(0, 2).join(", ")}).`
             : readinessScore >= 75
               ? "40–50 min Zone 2–3 aerobic progression or strength work with full rest intervals."
               : "25–35 min conversational Zone 2 walk or mobility recovery session.",
@@ -319,8 +378,9 @@ function buildLiveDashboard(params: {
       },
       {
         label: "Recovery Anchor",
-        detail:
-          sleepMinutes < 420
+        detail: sleepPending
+          ? `Sync Samsung Health overnight sleep & resting HR for full recovery accuracy; prioritize hydration and an early wind-down.`
+          : sleepMinutes < 420
             ? `Sleep was ${formatMinutes(sleepMinutes)} — aim for an earlier wind-down tonight toward 7.5h+ to rebound readiness.`
             : `Strong ${formatMinutes(sleepMinutes)} sleep foundation — maintain hydration and evening wind-down consistency.`,
       },
@@ -340,7 +400,7 @@ function buildLiveDashboard(params: {
     prevDate,
     nextDate,
     rangeDays,
-    dayWorkouts,
+    dayWorkouts: normalizedWorkouts,
     dayNutrition: {
       calories: mealCalories,
       protein_g: mealProtein,

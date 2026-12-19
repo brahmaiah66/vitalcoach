@@ -6,7 +6,7 @@ import {
   loadAthleteGroundingContext,
   STRICT_COACH_SYSTEM_RULES,
 } from "@/lib/ai/grounding";
-import { getCoachLanguageModel } from "@/lib/ai/provider";
+import { getCoachModelCandidates } from "@/lib/ai/provider";
 
 const RecommendationSchema = z.object({
   proposed: z.object({
@@ -202,8 +202,8 @@ export async function POST(request: NextRequest) {
     body = {};
   }
 
-  const aiModel = getCoachLanguageModel();
-  if (!aiModel) {
+  const candidates = getCoachModelCandidates();
+  if (candidates.length === 0) {
     return NextResponse.json(
       {
         error: "AI provider key is not configured.",
@@ -260,12 +260,25 @@ INSTRUCTIONS:
 4. Keep \`disclaimer\` framed strictly as Performance & Fitness Coach context (non-medical).`;
 
   try {
-    const { output } = await generateText({
-      model: aiModel.model,
-      output: Output.object({ schema: RecommendationSchema }),
-      system: `${STRICT_COACH_SYSTEM_RULES}\n\n${contextText}`,
-      messages: [{ role: "user", content: [{ type: "text", text: prompt }] }],
-    });
+    let output: z.infer<typeof RecommendationSchema> | null = null;
+    let lastErr: unknown = null;
+    for (const candidate of candidates) {
+      try {
+        const res = await generateText({
+          model: candidate.model,
+          output: Output.object({ schema: RecommendationSchema }),
+          system: `${STRICT_COACH_SYSTEM_RULES}\n\n${contextText}`,
+          messages: [{ role: "user", content: [{ type: "text", text: prompt }] }],
+        });
+        output = res.output;
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (!output) {
+      throw lastErr instanceof Error ? lastErr : new Error("Recommendation failed");
+    }
 
     const normalized = {
       ...output,

@@ -5,6 +5,7 @@ import type {
   WorkoutRow,
 } from "@/lib/supabase/types";
 import type { MetricTone } from "@/lib/mock-dashboard";
+import { resolveWorkoutDisplayCalories } from "@/lib/workout-calories";
 
 export interface AutonomicTriad {
   battery: number; // 5-100 (Garmin Body Battery / Welltory Energy)
@@ -40,6 +41,7 @@ export interface StrainAndLoadMetrics {
 
 export interface SleepDebtMetrics {
   actualSleepMinutes: number;
+  sleepPending?: boolean;
   sleepNeedMinutes: number;
   debtTodayMinutes: number;
   cumulativeDebt7dMinutes: number;
@@ -135,7 +137,9 @@ export function computeDailyStrain(
   dayWorkouts: WorkoutRow[]
 ): number {
   const workoutCals = dayWorkouts.reduce(
-    (s, w) => s + Number(w.calories_burned || 0),
+    (s, w) =>
+      s +
+      resolveWorkoutDisplayCalories(w, metric.weight_kg).kcal,
     0
   );
   const workoutMins = dayWorkouts.reduce(
@@ -638,12 +642,16 @@ export function computePerformanceInsights(params: {
     const actual = r.sleep_minutes ?? BASELINE_SLEEP_TARGET_MIN;
     return Math.max(0, debt + (BASELINE_SLEEP_TARGET_MIN - actual));
   }, 0);
+  const sleepPending =
+    latestRow.sleep_minutes === null || latestRow.sleep_minutes === undefined;
   const actualSleepMinutes = latestRow.sleep_minutes ?? 0;
   const sleepNeedMinutes =
     BASELINE_SLEEP_TARGET_MIN +
     (latestScores.strain >= 13 ? 30 : latestScores.strain >= 9 ? 15 : 0) +
     Math.min(60, Math.round(cumulativeDebt7dMinutes * 0.25));
-  const debtTodayMinutes = Math.max(0, sleepNeedMinutes - actualSleepMinutes);
+  const debtTodayMinutes = sleepPending
+    ? 0
+    : Math.max(0, sleepNeedMinutes - actualSleepMinutes);
 
   const sleepMean = mean(sleepDurations);
   const consistencyScore =
@@ -787,6 +795,7 @@ export function computePerformanceInsights(params: {
     },
     sleepDebt: {
       actualSleepMinutes,
+      sleepPending,
       sleepNeedMinutes,
       debtTodayMinutes,
       cumulativeDebt7dMinutes,
