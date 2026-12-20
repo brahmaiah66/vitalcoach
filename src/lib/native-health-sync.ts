@@ -28,6 +28,57 @@ export interface NativeSyncSummary {
   workoutsSynced: number;
   message: string;
   authorizedScopes: HealthDataType[];
+  sleepCount?: number;
+  rhrCount?: number;
+  hrvCount?: number;
+  lastSyncTime?: string | null;
+}
+
+export interface NativeVitalSyncConfig {
+  cloudEdgeBase: string;
+  webPortalUrl: string;
+  ingestApiKey?: string;
+  daysBack: number;
+  autoSyncEnabled: boolean;
+  intervalMinutes: number;
+  hasApiKey: boolean;
+  lastSyncTime: string | null;
+  lastSyncStatus: string | null;
+  grantedCount: number;
+  totalScopes: number;
+  healthConnectAvailable: boolean;
+}
+
+interface VitalSyncCapacitorPlugin {
+  getStatus(): Promise<NativeVitalSyncConfig>;
+  saveConfig(opts: {
+    cloudEdgeBase?: string;
+    webPortalUrl?: string;
+    ingestApiKey?: string;
+    daysBack?: number;
+    autoSyncEnabled?: boolean;
+    intervalMinutes?: number;
+  }): Promise<{ ok: boolean }>;
+  requestPermissions(): Promise<{ grantedCount: number; totalScopes: number }>;
+  openHealthConnectSettings(): Promise<void>;
+  syncNow(): Promise<{
+    ok: boolean;
+    message: string;
+    daysUpserted?: number;
+    workoutsInserted?: number;
+    sleepCount?: number;
+    rhrCount?: number;
+    hrvCount?: number;
+    lastSyncTime?: string;
+  }>;
+}
+
+function getVitalSyncPlugin(): VitalSyncCapacitorPlugin | null {
+  if (!isNativeAndroidApp()) return null;
+  const cap = Capacitor as unknown as {
+    Plugins?: { VitalSync?: VitalSyncCapacitorPlugin };
+  };
+  return cap.Plugins?.VitalSync ?? null;
 }
 
 export function isNativeAndroidApp(): boolean {
@@ -38,6 +89,60 @@ export function isNativeAndroidApp(): boolean {
   );
 }
 
+export async function getNativeVitalSyncConfig(): Promise<NativeVitalSyncConfig | null> {
+  const plugin = getVitalSyncPlugin();
+  if (!plugin) return null;
+  try {
+    return await plugin.getStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function saveNativeVitalSyncConfig(opts: {
+  cloudEdgeBase?: string;
+  webPortalUrl?: string;
+  ingestApiKey?: string;
+  daysBack?: number;
+  autoSyncEnabled?: boolean;
+  intervalMinutes?: number;
+}): Promise<boolean> {
+  const plugin = getVitalSyncPlugin();
+  if (!plugin) return false;
+  try {
+    const res = await plugin.saveConfig(opts);
+    return Boolean(res?.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function requestNativeHealthPermissions(): Promise<{
+  grantedCount: number;
+  totalScopes: number;
+} | null> {
+  const plugin = getVitalSyncPlugin();
+  if (plugin) {
+    try {
+      return await plugin.requestPermissions();
+    } catch {
+      return null;
+    }
+  }
+  if (isNativeAndroidApp()) {
+    const auth = await Health.requestAuthorization({
+      read: READ_SCOPES,
+      write: [],
+      requestHistoryAccess: true,
+    });
+    return {
+      grantedCount: auth.readAuthorized.length,
+      totalScopes: READ_SCOPES.length,
+    };
+  }
+  return null;
+}
+
 export async function getHealthConnectStatus() {
   if (!isNativeAndroidApp()) {
     return {
@@ -46,6 +151,23 @@ export async function getHealthConnectStatus() {
       authorizedScopes: [] as HealthDataType[],
       reason: "Running in web browser",
     };
+  }
+
+  const plugin = getVitalSyncPlugin();
+  if (plugin) {
+    try {
+      const s = await plugin.getStatus();
+      return {
+        isNative: true,
+        available: s.healthConnectAvailable,
+        authorizedScopes: READ_SCOPES.slice(0, s.grantedCount),
+        reason: s.healthConnectAvailable
+          ? undefined
+          : "Health Connect is not installed or needs update",
+      };
+    } catch {
+      // fallback below
+    }
   }
 
   try {
@@ -82,6 +204,11 @@ export async function getHealthConnectStatus() {
 
 export async function openNativeHealthConnectSettings(): Promise<void> {
   if (!isNativeAndroidApp()) return;
+  const plugin = getVitalSyncPlugin();
+  if (plugin) {
+    await plugin.openHealthConnectSettings();
+    return;
+  }
   await Health.openHealthConnectSettings();
 }
 
@@ -145,6 +272,28 @@ export async function syncHealthConnectToBackend(
       workoutsSynced: 0,
       message: "Direct Health Connect sync is only available inside the VitalOS Android app.",
       authorizedScopes: [],
+    };
+  }
+
+  const plugin = getVitalSyncPlugin();
+  if (plugin) {
+    if (ingestToken.trim()) {
+      await plugin.saveConfig({ ingestApiKey: ingestToken.trim(), daysBack });
+    }
+    const res = await plugin.syncNow();
+    const statusAfter = await plugin.getStatus().catch(() => null);
+    return {
+      ok: Boolean(res.ok),
+      daysSynced: res.daysUpserted ?? 0,
+      workoutsSynced: res.workoutsInserted ?? 0,
+      message: res.message,
+      authorizedScopes: statusAfter
+        ? READ_SCOPES.slice(0, statusAfter.grantedCount)
+        : [],
+      sleepCount: res.sleepCount,
+      rhrCount: res.rhrCount,
+      hrvCount: res.hrvCount,
+      lastSyncTime: res.lastSyncTime ?? statusAfter?.lastSyncTime ?? null,
     };
   }
 

@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquareText,
+  RefreshCw,
   Settings,
   Utensils,
 } from "lucide-react";
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Nutrition", href: "/nutrition", icon: Utensils },
   { label: "Lab Reports", href: "/labs", icon: FlaskConical },
   { label: "Ask Coach", href: "/coach", icon: MessageSquareText },
+  { label: "Watch Sync", href: "/sync", icon: RefreshCw },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

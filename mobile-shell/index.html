@@ -1,87 +1,1517 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" class="dark">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
     />
-    <title>VitalOS — Connect Server</title>
+    <title>VitalOS Mobile</title>
     <style>
       :root {
-        color-scheme: dark;
+        --bg: #09090b;
+        --card: #111114;
+        --card-2: #18181b;
+        --border: #27272a;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --dim: #71717a;
+        --emerald: #10b981;
+        --emerald-bg: rgba(16, 185, 129, 0.12);
+        --amber: #f59e0b;
+        --amber-bg: rgba(245, 158, 11, 0.12);
+        --rose: #f43f5e;
+        --rose-bg: rgba(244, 63, 94, 0.12);
       }
+
       * {
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
       }
+
+      html,
       body {
         margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
         min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* App Shell */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
         display: flex;
         align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        background: rgba(9, 9, 11, 0.92);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
         justify-content: center;
-        padding: 24px;
-        background: #09090b;
-        color: #fafafa;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        cursor: pointer;
       }
-      .card {
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-size: 16px;
+      }
+
+      .brand-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--emerald);
+        box-shadow: 0 0 10px var(--emerald);
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .date-input {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color-scheme: dark;
+      }
+
+      /* Left Slide-out Drawer */
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        z-index: 50;
+        display: none;
+      }
+      .drawer-backdrop.open {
+        display: block;
+      }
+
+      .drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px;
+        background: var(--bg);
+        border-right: 1px solid var(--border);
+        z-index: 55;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        padding: calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .drawer.open {
+        transform: translateX(0);
+      }
+
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 16px;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         width: 100%;
-        max-width: 420px;
-        background: #111114;
-        border: 1px solid #27272a;
-        border-radius: 16px;
-        padding: 24px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
       }
+      .nav-item.active {
+        background: var(--card-2);
+        border-color: var(--border);
+        color: var(--text);
+      }
+
+      /* Main content */
+      .main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
+      }
+
+      .tab-panel {
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .tab-panel.active {
+        display: flex;
+      }
+
+      .section-title {
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .section-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 4px 0 0;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .card-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
       .badge {
-        display: inline-block;
-        padding: 4px 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        color: var(--muted);
+      }
+      .badge.emerald {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: var(--emerald-bg);
         color: #34d399;
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.25);
       }
-      h1 {
-        margin: 14px 0 8px;
-        font-size: 20px;
-        font-weight: 600;
+      .badge.amber {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: var(--amber-bg);
+        color: #fbbf24;
       }
-      p {
-        margin: 0 0 14px;
+      .badge.rose {
+        border-color: rgba(244, 63, 94, 0.35);
+        background: var(--rose-bg);
+        color: #fb7185;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric-value {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      .metric-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 6px;
+        background: #27272a;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--emerald);
+        transition: width 0.25s ease;
+      }
+
+      /* Buttons & Inputs */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        color: var(--text);
         font-size: 13px;
-        line-height: 1.55;
-        color: #a1a1aa;
+        font-weight: 600;
+        cursor: pointer;
       }
-      code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--emerald);
+        border-color: var(--emerald);
+        color: #052e16;
+      }
+      .btn-block {
+        width: 100%;
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .field label {
         font-size: 12px;
-        color: #e4e4e7;
-        background: #09090b;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 14px;
+        font-family: inherit;
+      }
+      .textarea {
+        min-height: 78px;
+        resize: vertical;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .chip {
+        padding: 6px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: capitalize;
+        cursor: pointer;
+      }
+      .chip.active {
+        background: var(--emerald-bg);
+        border-color: rgba(16, 185, 129, 0.45);
+        color: #34d399;
+      }
+
+      .meal-preview {
+        width: 100%;
+        max-height: 220px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        margin-bottom: 10px;
+        display: none;
+      }
+
+      .list-item {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .banner {
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.45;
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        color: var(--muted);
+      }
+      .banner.emerald {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: var(--emerald-bg);
+        color: #a7f3d0;
+      }
+      .banner.amber {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: var(--amber-bg);
+        color: #fde68a;
+      }
+      .banner.rose {
+        border-color: rgba(244, 63, 94, 0.35);
+        background: var(--rose-bg);
+        color: #fecdd3;
+      }
+
+      /* Toggle switch */
+      .switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        margin-bottom: 10px;
+      }
+
+      /* Bottom Navigation Bar */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        background: rgba(9, 9, 11, 0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border);
+        padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+      }
+      .bottom-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        border: 0;
+        background: transparent;
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 600;
+        padding: 4px 2px;
+        cursor: pointer;
+      }
+      .bottom-btn.active {
+        color: #34d399;
+      }
+
+      .stage-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 6px;
+      }
+      .stage-pill {
+        font-size: 10px;
         padding: 2px 6px;
         border-radius: 6px;
-        border: 1px solid #27272a;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--muted);
       }
-      a {
-        color: #34d399;
-        font-size: 13px;
-        text-decoration: none;
+      .disclaimer {
+        font-size: 11px;
+        color: var(--dim);
+        text-align: center;
+        margin-top: 6px;
+        line-height: 1.4;
       }
     </style>
   </head>
   <body>
-    <main class="card">
-      <span class="badge">VitalOS Android Shell</span>
-      <h1>Server URL Not Configured</h1>
-      <p>
-        This Android binary was built without a <code>CAPACITOR_SERVER_URL</code>.
-        Rebuild or run <code>npx cap sync android</code> with
-        <code>CAPACITOR_SERVER_URL=https://your-vitalos-app.vercel.app</code>
-        (or your local PC URL during development) to load VitalOS with native
-        Health Connect access.
-      </p>
-      <a href="privacypolicy.html">View Health Connect Privacy Policy →</a>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="btn-menu" aria-label="Open menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>VitalOS</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <input type="date" id="global-date" class="date-input tabular-nums" />
+        <button class="btn btn-primary" id="btn-top-sync" style="padding: 7px 11px; font-size: 12px">
+          Sync
+        </button>
+      </div>
+    </header>
+
+    <!-- Slide-out Left Sidebar -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="drawer" id="drawer">
+      <div>
+        <div class="brand" style="padding: 4px 6px">
+          <span class="brand-dot"></span>
+          <span>VitalOS Performance</span>
+        </div>
+        <div class="nav-list">
+          <button class="nav-item active" data-tab="overview">Overview</button>
+          <button class="nav-item" data-tab="nutrition">Nutrition AI</button>
+          <button class="nav-item" data-tab="workouts">Workouts</button>
+          <button class="nav-item" data-tab="sync">Watch Sync &amp; Config</button>
+          <button class="nav-item" data-tab="portal">Full Web Portal</button>
+        </div>
+      </div>
+      <div class="banner" id="drawer-hc-status">Checking Health Connect...</div>
+    </aside>
+
+    <main class="main">
+      <!-- Setup Prompt Banner when API key is missing -->
+      <div class="banner amber" id="setup-alert" style="display: none; margin-bottom: 12px">
+        Enter your <strong>INGEST_API_KEY</strong> in <strong>Watch Sync &amp; Config</strong> to enable
+        LTE auto-sync, Meal Photo AI, Hydration &amp; Lift tracking.
+        <div style="margin-top: 8px">
+          <button class="btn" id="btn-goto-setup" style="padding: 6px 10px; font-size: 12px">
+            Open Watch Sync &amp; Config
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px">
+          <div>
+            <h1 class="section-title">Daily Readiness &amp; Intake</h1>
+            <p class="section-sub" id="overview-subtitle">Synced via Supabase Cloud over LTE/Wi-Fi</p>
+          </div>
+          <button class="btn" id="btn-refresh-overview" style="padding: 7px 11px; font-size: 12px">
+            Refresh
+          </button>
+        </div>
+
+        <!-- Watch Sync Quick Strip -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Samsung Watch · Health Connect</span>
+            <span class="badge" id="overview-hc-badge">Checking...</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap">
+            <div>
+              <div style="font-size: 13px; font-weight: 600" id="overview-sync-msg">
+                Ready for background &amp; manual watch sync
+              </div>
+              <div class="metric-sub" id="overview-sync-time">Last sync: Pending</div>
+            </div>
+            <button class="btn btn-primary" id="btn-overview-sync">Sync Watch Now</button>
+          </div>
+        </div>
+
+        <!-- Watch Telemetry Grid -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-label">Steps</div>
+            <div class="metric-value tabular-nums" id="m-steps">—</div>
+            <div class="metric-sub tabular-nums" id="m-steps-sub">Goal 10,000</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Active Calories</div>
+            <div class="metric-value tabular-nums" id="m-active-cal">—</div>
+            <div class="metric-sub">Watch burn</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Sleep Duration</div>
+            <div class="metric-value tabular-nums" id="m-sleep">—</div>
+            <div class="stage-pills tabular-nums" id="m-sleep-stages"></div>
+          </div>
+          <div class="card">
+            <div class="card-label">Resting HR / HRV</div>
+            <div class="metric-value tabular-nums" id="m-hr">—</div>
+            <div class="metric-sub tabular-nums" id="m-hrv">HRV —</div>
+          </div>
+        </div>
+
+        <!-- Consumed vs Pending Targets -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Consumed vs Pending Targets</span>
+            <span class="badge emerald tabular-nums" id="m-meals-count">0 logs</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="card-label">Calories</div>
+              <div style="font-size: 15px; font-weight: 700" class="tabular-nums" id="t-cal">0 / 2,200 kcal</div>
+              <div class="metric-sub tabular-nums" id="t-cal-rem">2,200 pending</div>
+              <div class="progress-track"><div class="progress-fill" id="p-cal" style="width: 0%"></div></div>
+            </div>
+            <div>
+              <div class="card-label">Protein</div>
+              <div style="font-size: 15px; font-weight: 700" class="tabular-nums" id="t-prot">0 / 150 g</div>
+              <div class="metric-sub tabular-nums" id="t-prot-rem">150g pending</div>
+              <div class="progress-track"><div class="progress-fill" id="p-prot" style="width: 0%"></div></div>
+            </div>
+            <div>
+              <div class="card-label">Fiber</div>
+              <div style="font-size: 15px; font-weight: 700" class="tabular-nums" id="t-fiber">0 / 35 g</div>
+              <div class="metric-sub tabular-nums" id="t-fiber-rem">35g pending</div>
+              <div class="progress-track"><div class="progress-fill" id="p-fiber" style="width: 0%"></div></div>
+            </div>
+            <div>
+              <div class="card-label">Water</div>
+              <div style="font-size: 15px; font-weight: 700" class="tabular-nums" id="t-water">0 / 3,000 ml</div>
+              <div class="metric-sub tabular-nums" id="t-water-rem">3,000 ml pending</div>
+              <div class="progress-track"><div class="progress-fill" id="p-water" style="width: 0%"></div></div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: 12px">
+            <button class="btn" id="btn-water-250" style="flex: 1">+ 250 ml Water</button>
+            <button class="btn" id="btn-water-500" style="flex: 1">+ 500 ml Water</button>
+            <button class="btn btn-primary" id="btn-quick-meal" style="flex: 1">Snap Meal</button>
+          </div>
+        </div>
+
+        <p class="disclaimer">
+          VitalOS is a Performance &amp; Fitness Coach — not a medical doctor.
+        </p>
+      </section>
+
+      <!-- TAB 2: NUTRITION AI -->
+      <section class="tab-panel" id="tab-nutrition">
+        <div>
+          <h1 class="section-title">Meal Photo AI Coach</h1>
+          <p class="section-sub">Snap breakfast, lunch, dinner, snacks, or drinks anywhere over LTE</p>
+        </div>
+
+        <div class="card">
+          <div class="card-label" style="margin-bottom: 8px">Meal Category</div>
+          <div class="chip-row" id="meal-type-chips">
+            <button class="chip" data-meal="breakfast">breakfast</button>
+            <button class="chip active" data-meal="lunch">lunch</button>
+            <button class="chip" data-meal="dinner">dinner</button>
+            <button class="chip" data-meal="snack">snack</button>
+            <button class="chip" data-meal="drink">drink</button>
+          </div>
+
+          <img id="meal-preview" class="meal-preview" alt="Meal preview" />
+
+          <div class="btn-row" style="margin-bottom: 10px">
+            <label class="btn" style="flex: 1; text-align: center">
+              Take Photo
+              <input type="file" id="input-camera" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="btn" style="flex: 1; text-align: center">
+              Choose Image
+              <input type="file" id="input-gallery" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="meal-notes">Meal / Drink Notes (e.g. chia seeds 1 tbsp in 300ml water)</label>
+            <textarea
+              id="meal-notes"
+              class="textarea"
+              placeholder="Describe meal ingredients, portion, or beverage..."
+            ></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-block" id="btn-analyze-meal">
+            Analyze &amp; Save to Nutrition Log
+          </button>
+
+          <div class="banner" id="meal-result" style="display: none; margin-top: 10px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Logged Today</span>
+            <span class="badge tabular-nums" id="nutrition-date-badge">Today</span>
+          </div>
+          <div id="meals-list" style="display: flex; flex-direction: column; gap: 8px">
+            <div class="metric-sub">No meals logged for this date yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WORKOUTS -->
+      <section class="tab-panel" id="tab-workouts">
+        <div>
+          <h1 class="section-title">Workouts &amp; Strength Log</h1>
+          <p class="section-sub">Attach lifted sets &amp; tonnage onto synced Samsung Watch sessions</p>
+        </div>
+
+        <div class="card">
+          <div class="grid-2">
+            <div class="field">
+              <label for="workout-type">Workout Type</label>
+              <select id="workout-type" class="select">
+                <option value="Weight Training">Weight Training</option>
+                <option value="Walking">Walking</option>
+                <option value="Running">Running</option>
+                <option value="Cycling">Cycling</option>
+                <option value="HIIT">HIIT</option>
+                <option value="Yoga">Yoga</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="workout-duration">Duration (min)</label>
+              <input id="workout-duration" type="number" class="input tabular-nums" value="45" min="1" max="600" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="workout-exercises">Exercises &amp; Sets</label>
+            <textarea
+              id="workout-exercises"
+              class="textarea"
+              placeholder="Dumbbell Bench Press 3x10 @ 20kg, Goblet Squat 3x12 @ 24kg, Lat Pulldown 3x12 @ 45kg"
+            ></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-block" id="btn-log-workout">
+            Save Workout &amp; Compute Volume
+          </button>
+
+          <div class="banner" id="workout-result" style="display: none; margin-top: 10px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Sessions on Selected Date</span>
+            <span class="badge emerald tabular-nums" id="workout-volume-badge">0 kg volume</span>
+          </div>
+          <div id="workouts-list" style="display: flex; flex-direction: column; gap: 8px">
+            <div class="metric-sub">No workouts synced or logged yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: WATCH SYNC & CONFIG -->
+      <section class="tab-panel" id="tab-sync">
+        <div>
+          <h1 class="section-title">Watch Sync &amp; Configuration</h1>
+          <p class="section-sub">On-demand &amp; background Health Connect sync for Samsung Watch</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Health Connect Bridge</span>
+            <span class="badge" id="sync-scopes-badge">0 / 8 Scopes</span>
+          </div>
+          <div style="font-size: 13px; color: var(--muted); margin-bottom: 10px" id="sync-hc-reason">
+            Checks Steps, Active Calories, Sleep Stages, Resting HR, Heart Rate, HRV, Weight, and Workouts.
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-sync-now" style="flex: 1">Sync Watch Now</button>
+            <button class="btn" id="btn-grant-perms" style="flex: 1">Grant Access</button>
+            <button class="btn" id="btn-open-hc" style="flex: 1">Health Connect</button>
+          </div>
+          <div class="banner" id="sync-outcome-banner" style="display: none; margin-top: 10px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Cloud &amp; Auto-Sync Configuration</span>
+            <span class="badge" id="sync-key-badge">Key Missing</span>
+          </div>
+
+          <div class="field">
+            <label for="cfg-cloud-base">Cloud Edge Base URL (Works on LTE anywhere)</label>
+            <input
+              id="cfg-cloud-base"
+              type="url"
+              class="input"
+              value="https://uagnyaecczyzrdztlvin.supabase.co/functions/v1"
+            />
+          </div>
+
+          <div class="field">
+            <label for="cfg-portal-url">Full Web Portal URL (Optional Vercel HTTPS or Home LAN)</label>
+            <input
+              id="cfg-portal-url"
+              type="url"
+              class="input"
+              placeholder="http://192.168.1.7:3000 or https://your-app.vercel.app"
+            />
+          </div>
+
+          <div class="field">
+            <label for="cfg-api-key">INGEST_API_KEY</label>
+            <div style="display: flex; gap: 6px">
+              <input
+                id="cfg-api-key"
+                type="password"
+                class="input"
+                placeholder="Paste INGEST_API_KEY from .env.local"
+              />
+              <button class="btn" id="btn-toggle-key" type="button" style="min-width: 68px">Show</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfg-days-back">Days to Sync</label>
+              <select id="cfg-days-back" class="select">
+                <option value="1">Last 1 day</option>
+                <option value="3">Last 3 days</option>
+                <option value="7" selected>Last 7 days</option>
+                <option value="14">Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cfg-interval">Auto-Sync Cadence</label>
+              <select id="cfg-interval" class="select">
+                <option value="15">Every 15 min</option>
+                <option value="30" selected>Every 30 min</option>
+                <option value="60">Every 60 min</option>
+                <option value="180">Every 3 hours</option>
+                <option value="360">Every 6 hours</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <div>
+              <div style="font-size: 13px; font-weight: 600">Background Auto-Sync (WorkManager)</div>
+              <div class="metric-sub">Runs automatically even when app is closed</div>
+            </div>
+            <input type="checkbox" id="cfg-auto-sync" checked style="width: 20px; height: 20px; accent-color: #10b981" />
+          </div>
+
+          <button class="btn btn-primary btn-block" id="btn-save-config">Save Configuration</button>
+          <div class="banner" id="cfg-save-banner" style="display: none; margin-top: 10px"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: FULL WEB PORTAL -->
+      <section class="tab-panel" id="tab-portal">
+        <div>
+          <h1 class="section-title">Full VitalOS Web Portal</h1>
+          <p class="section-sub">Open Insights Lab, Lab Reports &amp; Ask Coach from your deployed or local web dashboard</p>
+        </div>
+
+        <div class="card">
+          <div class="card-label" style="margin-bottom: 6px">Configured Portal Address</div>
+          <div style="font-size: 13px; font-weight: 600; word-break: break-all" id="portal-url-display">
+            Not set yet — configure in Watch Sync &amp; Config
+          </div>
+          <div class="metric-sub" style="margin-top: 6px; margin-bottom: 12px">
+            When you are away from home Wi-Fi, standalone Overview, Meal Photo AI, Water, Workouts, and Background Watch Sync continue working directly via Supabase Cloud.
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-open-portal" style="flex: 1">Open Full Portal</button>
+            <button class="btn" id="btn-portal-config" style="flex: 1">Edit URL</button>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="bottom-btn active" data-tab="overview">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+        <span>Overview</span>
+      </button>
+      <button class="bottom-btn" data-tab="nutrition">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2a7 7 0 0 0-7 7c0 3 2 5 3 6v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6c1-1 3-3 3-6a7 7 0 0 0-7-7z" />
+        </svg>
+        <span>Nutrition</span>
+      </button>
+      <button class="bottom-btn" data-tab="workouts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12" />
+        </svg>
+        <span>Workouts</span>
+      </button>
+      <button class="bottom-btn" data-tab="sync">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        <span>Watch Sync</span>
+      </button>
+      <button class="bottom-btn" data-tab="portal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+        <span>Portal</span>
+      </button>
+    </nav>
+
+    <script>
+      (function () {
+        const DEFAULT_EDGE_BASE = "https://uagnyaecczyzrdztlvin.supabase.co/functions/v1";
+        const STORAGE_KEY = "vitalos_mobile_config_v1";
+
+        const state = {
+          date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+          cloudEdgeBase: DEFAULT_EDGE_BASE,
+          webPortalUrl: "",
+          ingestApiKey: "",
+          daysBack: 7,
+          autoSyncEnabled: true,
+          intervalMinutes: 30,
+          selectedMealType: "lunch",
+          selectedImageBase64: "",
+          selectedMimeType: "image/jpeg",
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const VitalSync = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.VitalSync;
+
+        function loadStoredConfig() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed.cloudEdgeBase) state.cloudEdgeBase = parsed.cloudEdgeBase;
+              if (parsed.webPortalUrl !== undefined) state.webPortalUrl = parsed.webPortalUrl;
+              if (parsed.ingestApiKey) state.ingestApiKey = parsed.ingestApiKey;
+              if (parsed.daysBack) state.daysBack = Number(parsed.daysBack);
+              if (parsed.autoSyncEnabled !== undefined) state.autoSyncEnabled = Boolean(parsed.autoSyncEnabled);
+              if (parsed.intervalMinutes) state.intervalMinutes = Number(parsed.intervalMinutes);
+            }
+          } catch {}
+        }
+
+        function saveStoredConfig() {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              cloudEdgeBase: state.cloudEdgeBase,
+              webPortalUrl: state.webPortalUrl,
+              ingestApiKey: state.ingestApiKey,
+              daysBack: state.daysBack,
+              autoSyncEnabled: state.autoSyncEnabled,
+              intervalMinutes: state.intervalMinutes,
+            })
+          );
+        }
+
+        function switchTab(tabName) {
+          document.querySelectorAll(".tab-panel").forEach((el) => {
+            el.classList.toggle("active", el.id === "tab-" + tabName);
+          });
+          document.querySelectorAll(".bottom-btn").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.tab === tabName);
+          });
+          document.querySelectorAll(".nav-item").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.tab === tabName);
+          });
+          closeDrawer();
+        }
+
+        function openDrawer() {
+          $("drawer").classList.add("open");
+          $("drawer-backdrop").classList.add("open");
+        }
+        function closeDrawer() {
+          $("drawer").classList.remove("open");
+          $("drawer-backdrop").classList.remove("open");
+        }
+
+        function edgeUrl(slug) {
+          const base = (state.cloudEdgeBase || DEFAULT_EDGE_BASE).trim().replace(/\/+$/, "");
+          if (base.includes("/functions/v1")) return base + "/" + slug;
+          if (slug === "daily-summary") return base + "/api/nutrition";
+          if (slug === "analyze-meal") return base + "/api/nutrition/analyze";
+          if (slug === "log-workout") return base + "/api/workouts";
+          return base + "/" + slug;
+        }
+
+        function authHeaders(extra) {
+          return Object.assign(
+            {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + state.ingestApiKey.trim(),
+            },
+            extra || {}
+          );
+        }
+
+        function syncConfigInputsFromState() {
+          $("cfg-cloud-base").value = state.cloudEdgeBase || DEFAULT_EDGE_BASE;
+          $("cfg-portal-url").value = state.webPortalUrl || "";
+          $("cfg-api-key").value = state.ingestApiKey || "";
+          $("cfg-days-back").value = String(state.daysBack || 7);
+          $("cfg-interval").value = String(state.intervalMinutes || 30);
+          $("cfg-auto-sync").checked = Boolean(state.autoSyncEnabled);
+
+          const hasKey = Boolean(state.ingestApiKey && state.ingestApiKey.trim().length > 0);
+          $("setup-alert").style.display = hasKey ? "none" : "block";
+          $("sync-key-badge").textContent = hasKey ? "Key Configured" : "Key Missing";
+          $("sync-key-badge").className = hasKey ? "badge emerald" : "badge amber";
+          $("portal-url-display").textContent = state.webPortalUrl
+            ? state.webPortalUrl
+            : "Not set yet — enter http://192.168.x.x:3000 or https://your-app.vercel.app in Watch Sync & Config";
+        }
+
+        function formatSleep(mins) {
+          if (mins === null || mins === undefined) return "—";
+          const h = Math.floor(mins / 60);
+          const m = Math.round(mins % 60);
+          return h + "h " + String(m).padStart(2, "0") + "m";
+        }
+
+        function setText(id, val) {
+          const el = $(id);
+          if (el) el.textContent = val;
+        }
+
+        function pct(val, target) {
+          if (!target || target <= 0) return "0%";
+          return Math.min(100, Math.round((val / target) * 100)) + "%";
+        }
+
+        function showBanner(el, msg, tone) {
+          el.style.display = "block";
+          el.className = "banner" + (tone ? " " + tone : "");
+          el.textContent = msg;
+        }
+
+        function applySummaryData(data) {
+          if (!data || !data.ok) return;
+          const t = data.targets || {};
+          const c = data.consumed || {};
+          const p = data.pending || {};
+          const w = data.watch || null;
+
+          // Targets
+          setText("t-cal", `${Math.round(c.calories || 0).toLocaleString()} / ${Math.round(t.calories || 2200).toLocaleString()} kcal`);
+          setText("t-cal-rem", `${Math.round(p.calories || 0).toLocaleString()} kcal pending`);
+          $("p-cal").style.width = pct(c.calories || 0, t.calories || 2200);
+
+          setText("t-prot", `${Number(c.protein_g || 0).toFixed(1)} / ${Math.round(t.protein_g || 150)} g`);
+          setText("t-prot-rem", `${Number(p.protein_g || 0).toFixed(1)}g pending`);
+          $("p-prot").style.width = pct(c.protein_g || 0, t.protein_g || 150);
+
+          setText("t-fiber", `${Number(c.fiber_g || 0).toFixed(1)} / ${Math.round(t.fiber_g || 35)} g`);
+          setText("t-fiber-rem", `${Number(p.fiber_g || 0).toFixed(1)}g pending`);
+          $("p-fiber").style.width = pct(c.fiber_g || 0, t.fiber_g || 35);
+
+          setText("t-water", `${Math.round(c.water_ml || 0).toLocaleString()} / ${Math.round(t.water_ml || 3000).toLocaleString()} ml`);
+          setText("t-water-rem", p.water_ml === 0 ? "Hydration target met!" : `${Math.round(p.water_ml || 0).toLocaleString()} ml pending`);
+          $("p-water").style.width = pct(c.water_ml || 0, t.water_ml || 3000);
+
+          setText("m-meals-count", `${data.mealsCount || 0} logs`);
+          setText("nutrition-date-badge", data.date || state.date);
+          setText("workout-volume-badge", `${Math.round(data.totalVolumeKg || 0)} kg volume`);
+
+          // Watch Telemetry
+          setText("m-steps", w && w.steps !== null ? Number(w.steps).toLocaleString() : "—");
+          setText("m-steps-sub", `Goal ${Number(t.steps || 10000).toLocaleString()}`);
+          setText("m-active-cal", w && w.active_calories !== null ? `${Math.round(w.active_calories)} kcal` : "—");
+          setText("m-sleep", w ? formatSleep(w.sleep_minutes) : "—");
+          setText("m-hr", w && w.resting_hr !== null ? `${w.resting_hr} bpm` : "—");
+          setText("m-hrv", w && w.hrv !== null ? `HRV ${w.hrv} ms` : "HRV —");
+
+          const stagesEl = $("m-sleep-stages");
+          stagesEl.innerHTML = "";
+          if (w && w.sleep_stages) {
+            const st = w.sleep_stages;
+            [
+              ["Deep", st.deep_minutes],
+              ["REM", st.rem_minutes],
+              ["Light", st.light_minutes],
+              ["Awake", st.awake_minutes],
+            ].forEach(([name, mins]) => {
+              if (mins !== undefined && mins !== null) {
+                const span = document.createElement("span");
+                span.className = "stage-pill";
+                span.textContent = `${name} ${mins}m`;
+                stagesEl.appendChild(span);
+              }
+            });
+          }
+
+          // Meals list
+          const mealsEl = $("meals-list");
+          mealsEl.innerHTML = "";
+          const meals = data.meals || [];
+          if (!meals.length) {
+            mealsEl.innerHTML = '<div class="metric-sub">No meals or drinks logged for this date yet.</div>';
+          } else {
+            meals.forEach((meal) => {
+              const div = document.createElement("div");
+              div.className = "list-item";
+              const waterStr = meal.water_ml ? ` · ${meal.water_ml} ml water` : "";
+              div.innerHTML = `
+                <div>
+                  <div style="font-size:13px;font-weight:600;text-transform:capitalize">${escapeHtml(meal.meal_type || "meal")} · ${escapeHtml(meal.description || "Logged item")}</div>
+                  <div class="metric-sub tabular-nums">${Math.round(meal.calories || 0)} kcal · P ${Number(meal.protein_g || 0).toFixed(1)}g · F ${Number(meal.fiber_g || 0).toFixed(1)}g${waterStr}</div>
+                </div>
+                <span class="badge ${meal.verdict === "on_target" ? "emerald" : meal.verdict === "excess" ? "rose" : "amber"}">${escapeHtml(meal.verdict || "logged")}</span>
+              `;
+              mealsEl.appendChild(div);
+            });
+          }
+
+          // Workouts list
+          const workoutsEl = $("workouts-list");
+          workoutsEl.innerHTML = "";
+          const workouts = data.workouts || [];
+          if (!workouts.length) {
+            workoutsEl.innerHTML = '<div class="metric-sub">No workouts synced or logged for this date yet.</div>';
+          } else {
+            workouts.forEach((wk) => {
+              const div = document.createElement("div");
+              div.className = "list-item";
+              const vol = wk.total_volume_kg ? ` · ${Math.round(wk.total_volume_kg)} kg` : "";
+              const cal = wk.calories_burned ? ` · ${Math.round(wk.calories_burned)} kcal` : "";
+              div.innerHTML = `
+                <div>
+                  <div style="font-size:13px;font-weight:600">${escapeHtml(wk.type || "Workout")}</div>
+                  <div class="metric-sub tabular-nums">${wk.duration_minutes || 0} min${cal}${vol}</div>
+                  ${wk.notes ? `<div class="metric-sub" style="margin-top:4px">${escapeHtml(wk.notes)}</div>` : ""}
+                </div>
+              `;
+              workoutsEl.appendChild(div);
+            });
+          }
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        async function refreshDailySummary() {
+          if (!state.ingestApiKey || !state.ingestApiKey.trim()) return;
+          try {
+            setText("overview-subtitle", `Loading ${state.date}...`);
+            const res = await fetch(`${edgeUrl("daily-summary")}?date=${encodeURIComponent(state.date)}`, {
+              method: "GET",
+              headers: authHeaders(),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              setText("overview-subtitle", data.error || `HTTP ${res.status}`);
+              return;
+            }
+            applySummaryData(data);
+            setText("overview-subtitle", `Live cloud sync · ${data.date}`);
+          } catch (e) {
+            setText("overview-subtitle", e.message || "Network unavailable");
+          }
+        }
+
+        async function refreshNativeStatus() {
+          const plugin = VitalSync();
+          if (!plugin) {
+            setText("overview-hc-badge", "Web Preview");
+            $("overview-hc-badge").className = "badge";
+            setText("sync-scopes-badge", "Android APK Only");
+            setText("drawer-hc-status", "Install VitalOS APK on Samsung phone for direct Health Connect sync.");
+            return;
+          }
+
+          try {
+            if (typeof plugin.getLocalConfig === "function") {
+              const localCfg = await plugin.getLocalConfig().catch(() => null);
+              if (localCfg) {
+                if (localCfg.cloudEdgeBase) state.cloudEdgeBase = localCfg.cloudEdgeBase;
+                if (localCfg.webPortalUrl !== undefined) state.webPortalUrl = localCfg.webPortalUrl;
+                if (localCfg.ingestApiKey && !state.ingestApiKey) state.ingestApiKey = localCfg.ingestApiKey;
+                if (localCfg.daysBack) state.daysBack = localCfg.daysBack;
+                if (localCfg.intervalMinutes) state.intervalMinutes = localCfg.intervalMinutes;
+                if (localCfg.autoSyncEnabled !== undefined) state.autoSyncEnabled = localCfg.autoSyncEnabled;
+                saveStoredConfig();
+                syncConfigInputsFromState();
+              }
+            }
+
+            const s = await plugin.getStatus();
+            const badgeText = !s.healthConnectAvailable
+              ? "HC Unavailable"
+              : `${s.grantedCount} / ${s.totalScopes} Scopes`;
+            setText("overview-hc-badge", badgeText);
+            $("overview-hc-badge").className =
+              "badge " + (s.grantedCount === s.totalScopes ? "emerald" : s.grantedCount > 0 ? "amber" : "rose");
+            setText("sync-scopes-badge", badgeText);
+            $("sync-scopes-badge").className = $("overview-hc-badge").className;
+
+            setText("overview-sync-msg", s.lastSyncStatus || "Ready to sync Samsung Watch via Health Connect");
+            setText("overview-sync-time", `Last sync: ${s.lastSyncTime || "Pending"}`);
+            setText("drawer-hc-status", `Health Connect: ${badgeText}${s.lastSyncTime ? " · " + s.lastSyncTime : ""}`);
+          } catch (e) {
+            setText("drawer-hc-status", "Bridge check: " + (e.message || "error"));
+          }
+        }
+
+        async function runWatchSync() {
+          const plugin = VitalSync();
+          if (!plugin) {
+            showBanner($("sync-outcome-banner"), "Watch Health Connect sync runs inside the Android VitalOS APK.", "amber");
+            switchTab("sync");
+            return;
+          }
+
+          $("btn-sync-now").disabled = true;
+          $("btn-overview-sync").disabled = true;
+          $("btn-top-sync").disabled = true;
+          showBanner($("sync-outcome-banner"), "Reading Samsung Watch data from Health Connect...", "");
+
+          try {
+            const res = await plugin.syncNow();
+            showBanner($("sync-outcome-banner"), res.message || "Sync completed.", res.ok ? "emerald" : "rose");
+            await refreshNativeStatus();
+            await refreshDailySummary();
+          } catch (e) {
+            showBanner($("sync-outcome-banner"), e.message || "Sync failed", "rose");
+          } finally {
+            $("btn-sync-now").disabled = false;
+            $("btn-overview-sync").disabled = false;
+            $("btn-top-sync").disabled = false;
+          }
+        }
+
+        async function saveWatchConfig() {
+          const cloudBase = $("cfg-cloud-base").value.trim() || DEFAULT_EDGE_BASE;
+          const portalUrl = $("cfg-portal-url").value.trim();
+          const key = $("cfg-api-key").value.trim();
+          const daysBack = Number($("cfg-days-back").value || 7);
+          const intervalMinutes = Number($("cfg-interval").value || 30);
+          const autoSyncEnabled = $("cfg-auto-sync").checked;
+
+          state.cloudEdgeBase = cloudBase;
+          state.webPortalUrl = portalUrl;
+          state.ingestApiKey = key;
+          state.daysBack = daysBack;
+          state.intervalMinutes = intervalMinutes;
+          state.autoSyncEnabled = autoSyncEnabled;
+          saveStoredConfig();
+          syncConfigInputsFromState();
+
+          const plugin = VitalSync();
+          if (plugin) {
+            try {
+              await plugin.saveConfig({
+                cloudEdgeBase: cloudBase,
+                webPortalUrl: portalUrl,
+                ingestApiKey: key,
+                daysBack,
+                autoSyncEnabled,
+                intervalMinutes,
+              });
+            } catch (e) {
+              showBanner($("cfg-save-banner"), "Saved locally, native error: " + (e.message || e), "rose");
+              return;
+            }
+          }
+
+          showBanner(
+            $("cfg-save-banner"),
+            autoSyncEnabled
+              ? `Saved! Background WorkManager auto-sync active every ${intervalMinutes}m.`
+              : "Configuration saved (manual sync mode).",
+            "emerald"
+          );
+          await refreshNativeStatus();
+          await refreshDailySummary();
+        }
+
+        async function logQuickWater(ml) {
+          if (!state.ingestApiKey) {
+            switchTab("sync");
+            return;
+          }
+          $("btn-water-250").disabled = true;
+          $("btn-water-500").disabled = true;
+          try {
+            const res = await fetch(edgeUrl("daily-summary"), {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({ action: "log_water", date: state.date, water_ml: ml }),
+            });
+            const data = await res.json();
+            if (res.ok) applySummaryData(data);
+          } finally {
+            $("btn-water-250").disabled = false;
+            $("btn-water-500").disabled = false;
+          }
+        }
+
+        function handleFileSelection(file) {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              const maxDim = 720;
+              const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+              state.selectedImageBase64 = dataUrl.split(",")[1] || "";
+              state.selectedMimeType = "image/jpeg";
+              const preview = $("meal-preview");
+              preview.src = dataUrl;
+              preview.style.display = "block";
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+
+        async function analyzeMeal() {
+          if (!state.ingestApiKey) {
+            showBanner($("meal-result"), "Enter INGEST_API_KEY in Watch Sync & Config first.", "amber");
+            return;
+          }
+          const notes = $("meal-notes").value.trim();
+          if (!state.selectedImageBase64 && !notes) {
+            showBanner($("meal-result"), "Take a meal photo or type quick meal notes first.", "amber");
+            return;
+          }
+
+          $("btn-analyze-meal").disabled = true;
+          showBanner($("meal-result"), "Analyzing nutrition against your VitalOS targets...", "");
+
+          try {
+            const res = await fetch(edgeUrl("analyze-meal"), {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({
+                date: state.date,
+                meal_type: state.selectedMealType,
+                notes: notes || undefined,
+                imageBase64: state.selectedImageBase64 || undefined,
+                mimeType: state.selectedImageBase64 ? state.selectedMimeType : undefined,
+                save: true,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.analysis) {
+              showBanner($("meal-result"), data.error || data.details || `HTTP ${res.status}`, "rose");
+              return;
+            }
+            const a = data.analysis;
+            const t = a.totals || {};
+            const lines = [
+              `${a.description || "Meal logged"} [${a.verdict || "logged"}]`,
+              `Est: ${Math.round(t.calories || 0)} kcal · Protein ${Number(t.protein_g || 0).toFixed(1)}g · Fiber ${Number(t.fiber_g || 0).toFixed(1)}g · Carbs ${Number(t.carbs_g || 0).toFixed(1)}g`,
+              a.coachSummary ? `Coach: ${a.coachSummary}` : "",
+              a.increaseGuidance && a.increaseGuidance !== "None needed" ? `Increase: ${a.increaseGuidance}` : "",
+              a.reduceGuidance && a.reduceGuidance !== "None needed" ? `Reduce: ${a.reduceGuidance}` : "",
+            ].filter(Boolean);
+            $("meal-result").style.display = "block";
+            $("meal-result").className = "banner emerald";
+            $("meal-result").textContent = lines.join("\n");
+            $("meal-result").style.whiteSpace = "pre-line";
+
+            state.selectedImageBase64 = "";
+            $("meal-preview").style.display = "none";
+            $("meal-notes").value = "";
+            await refreshDailySummary();
+          } catch (e) {
+            showBanner($("meal-result"), e.message || "Analyze failed", "rose");
+          } finally {
+            $("btn-analyze-meal").disabled = false;
+          }
+        }
+
+        async function submitWorkout() {
+          if (!state.ingestApiKey) {
+            showBanner($("workout-result"), "Enter INGEST_API_KEY in Watch Sync & Config first.", "amber");
+            return;
+          }
+          const exercisesText = $("workout-exercises").value.trim();
+          const durationMinutes = Number($("workout-duration").value || 45);
+          const type = $("workout-type").value || "Weight Training";
+          if (!exercisesText) {
+            showBanner($("workout-result"), "Enter exercises (e.g. DB Bench 3x10 @ 20kg).", "amber");
+            return;
+          }
+
+          $("btn-log-workout").disabled = true;
+          showBanner($("workout-result"), "Parsing exercises & saving sets...", "");
+          try {
+            const res = await fetch(edgeUrl("log-workout"), {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({
+                date: state.date,
+                type,
+                duration_minutes: durationMinutes,
+                exercisesText,
+                attachToExisting: true,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              showBanner($("workout-result"), data.error || `HTTP ${res.status}`, "rose");
+              return;
+            }
+            const prefix = data.attached ? "Attached to watch session" : "Saved workout";
+            showBanner(
+              $("workout-result"),
+              `${prefix} · ${data.exercisesCount || 0} exercise(s) · ${Math.round(data.totalVolumeKg || 0)} kg volume`,
+              "emerald"
+            );
+            $("workout-exercises").value = "";
+            await refreshDailySummary();
+          } catch (e) {
+            showBanner($("workout-result"), e.message || "Workout save failed", "rose");
+          } finally {
+            $("btn-log-workout").disabled = false;
+          }
+        }
+
+        // Wire UI Events
+        loadStoredConfig();
+        $("global-date").value = state.date;
+        syncConfigInputsFromState();
+
+        $("btn-menu").addEventListener("click", openDrawer);
+        $("drawer-backdrop").addEventListener("click", closeDrawer);
+        document.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        $("global-date").addEventListener("change", (e) => {
+          if (e.target.value) {
+            state.date = e.target.value;
+            refreshDailySummary();
+          }
+        });
+
+        $("btn-goto-setup").addEventListener("click", () => switchTab("sync"));
+        $("btn-portal-config").addEventListener("click", () => switchTab("sync"));
+        $("btn-quick-meal").addEventListener("click", () => switchTab("nutrition"));
+        $("btn-refresh-overview").addEventListener("click", () => {
+          refreshNativeStatus();
+          refreshDailySummary();
+        });
+        $("btn-top-sync").addEventListener("click", runWatchSync);
+        $("btn-overview-sync").addEventListener("click", runWatchSync);
+        $("btn-sync-now").addEventListener("click", runWatchSync);
+
+        $("btn-grant-perms").addEventListener("click", async () => {
+          const plugin = VitalSync();
+          if (!plugin) return;
+          try {
+            const res = await plugin.requestPermissions();
+            showBanner($("sync-outcome-banner"), `Granted ${res.grantedCount} / ${res.totalScopes} Health Connect scopes.`, "emerald");
+            await refreshNativeStatus();
+          } catch (e) {
+            showBanner($("sync-outcome-banner"), e.message || "Permission prompt error", "rose");
+          }
+        });
+
+        $("btn-open-hc").addEventListener("click", async () => {
+          const plugin = VitalSync();
+          if (plugin) await plugin.openHealthConnectSettings().catch(() => {});
+        });
+
+        $("btn-toggle-key").addEventListener("click", () => {
+          const inp = $("cfg-api-key");
+          const hidden = inp.type === "password";
+          inp.type = hidden ? "text" : "password";
+          $("btn-toggle-key").textContent = hidden ? "Hide" : "Show";
+        });
+
+        $("btn-save-config").addEventListener("click", saveWatchConfig);
+        $("btn-water-250").addEventListener("click", () => logQuickWater(250));
+        $("btn-water-500").addEventListener("click", () => logQuickWater(500));
+
+        document.querySelectorAll("#meal-type-chips .chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            state.selectedMealType = chip.dataset.meal;
+            document.querySelectorAll("#meal-type-chips .chip").forEach((c) => c.classList.remove("active"));
+            chip.classList.add("active");
+          });
+        });
+
+        $("input-camera").addEventListener("change", (e) => handleFileSelection(e.target.files[0]));
+        $("input-gallery").addEventListener("change", (e) => handleFileSelection(e.target.files[0]));
+        $("btn-analyze-meal").addEventListener("click", analyzeMeal);
+        $("btn-log-workout").addEventListener("click", submitWorkout);
+
+        $("btn-open-portal").addEventListener("click", () => {
+          if (!state.webPortalUrl) {
+            switchTab("sync");
+            return;
+          }
+          window.open(state.webPortalUrl, "_blank");
+        });
+
+        // Boot
+        refreshNativeStatus().then(() => refreshDailySummary());
+      })();
+    </script>
   </body>
 </html>

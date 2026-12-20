@@ -6,14 +6,16 @@ const config: CapacitorConfig = {
   appId: "com.vitalos.coach",
   appName: "VitalOS",
   webDir: "mobile-shell",
-  ...(serverUrl
-    ? {
-        server: {
+  server: {
+    androidScheme: "https",
+    allowNavigation: ["*.vercel.app", "*.supabase.co"],
+    ...(serverUrl
+      ? {
           url: serverUrl,
           cleartext: serverUrl.startsWith("http://"),
-        },
-      }
-    : {}),
+        }
+      : {}),
+  },
   android: {
     backgroundColor: "#09090B",
   },
