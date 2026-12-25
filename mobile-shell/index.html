@@ -52,9 +52,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
-        background: rgba(9, 9, 11, 0.92);
+        gap: 8px;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+        background: rgba(9, 9, 11, 0.94);
         backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--border);
       }
@@ -62,29 +62,30 @@
       .topbar-left {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
       }
 
       .icon-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
         background: var(--card);
         border: 1px solid var(--border);
         color: var(--text);
         cursor: pointer;
+        flex-shrink: 0;
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         font-weight: 700;
         letter-spacing: -0.02em;
-        font-size: 16px;
+        font-size: 15px;
       }
 
       .brand-dot {
@@ -98,18 +99,31 @@
       .topbar-right {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 5px;
+      }
+
+      .date-nav-btn {
+        width: 30px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
       }
 
       .date-input {
         background: var(--card);
         color: var(--text);
         border: 1px solid var(--border);
-        border-radius: 9px;
-        padding: 7px 10px;
+        border-radius: 8px;
+        padding: 6px 8px;
         font-size: 12px;
         font-weight: 600;
         color-scheme: dark;
+        max-width: 122px;
       }
 
       /* Left Slide-out Drawer */
@@ -147,7 +161,7 @@
       .nav-list {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
         margin-top: 16px;
       }
 
@@ -176,13 +190,13 @@
       .main {
         max-width: 720px;
         margin: 0 auto;
-        padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
+        padding: 14px 13px calc(88px + env(safe-area-inset-bottom));
       }
 
       .tab-panel {
         display: none;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
       }
       .tab-panel.active {
         display: flex;
@@ -197,14 +211,14 @@
       .section-sub {
         font-size: 12px;
         color: var(--muted);
-        margin: 4px 0 0;
+        margin: 3px 0 0;
       }
 
       .card {
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 14px;
-        padding: 14px;
+        padding: 13px;
       }
 
       .card-header {
@@ -257,8 +271,21 @@
         gap: 10px;
       }
 
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .mini-stat {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+      }
+
       .metric-value {
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 700;
         letter-spacing: -0.02em;
         line-height: 1.15;
@@ -275,7 +302,7 @@
         background: #27272a;
         border-radius: 999px;
         overflow: hidden;
-        margin-top: 8px;
+        margin-top: 7px;
       }
       .progress-fill {
         height: 100%;
@@ -290,7 +317,7 @@
         align-items: center;
         justify-content: center;
         gap: 7px;
-        padding: 10px 14px;
+        padding: 10px 13px;
         border-radius: 10px;
         border: 1px solid var(--border);
         background: var(--card-2);
@@ -341,7 +368,7 @@
         font-family: inherit;
       }
       .textarea {
-        min-height: 78px;
+        min-height: 76px;
         resize: vertical;
       }
 
@@ -414,7 +441,6 @@
         color: #fecdd3;
       }
 
-      /* Toggle switch */
       .switch-row {
         display: flex;
         align-items: center;
@@ -424,6 +450,37 @@
         border: 1px solid var(--border);
         background: var(--bg);
         margin-bottom: 10px;
+      }
+
+      /* Coach chat */
+      .chat-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 52vh;
+        overflow-y: auto;
+        padding: 4px 0;
+      }
+      .chat-msg {
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+      .chat-msg.user {
+        align-self: flex-end;
+        max-width: 86%;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #ecfdf5;
+      }
+      .chat-msg.assistant {
+        align-self: flex-start;
+        max-width: 94%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
       }
 
       /* Bottom Navigation Bar */
@@ -472,6 +529,13 @@
         border: 1px solid var(--border);
         color: var(--muted);
       }
+      .bullet-list {
+        margin: 6px 0 0;
+        padding-left: 16px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
       .disclaimer {
         font-size: 11px;
         color: var(--dim);
@@ -497,8 +561,10 @@
         </div>
       </div>
       <div class="topbar-right">
+        <button class="date-nav-btn" id="btn-prev-day" aria-label="Previous day">&lt;</button>
         <input type="date" id="global-date" class="date-input tabular-nums" />
-        <button class="btn btn-primary" id="btn-top-sync" style="padding: 7px 11px; font-size: 12px">
+        <button class="date-nav-btn" id="btn-next-day" aria-label="Next day">&gt;</button>
+        <button class="btn btn-primary" id="btn-top-sync" style="padding: 7px 10px; font-size: 12px">
           Sync
         </button>
       </div>
@@ -515,7 +581,9 @@
         <div class="nav-list">
           <button class="nav-item active" data-tab="overview">Overview</button>
           <button class="nav-item" data-tab="nutrition">Nutrition AI</button>
+          <button class="nav-item" data-tab="coach">Ask Coach</button>
           <button class="nav-item" data-tab="workouts">Workouts</button>
+          <button class="nav-item" data-tab="labs">Lab Reports</button>
           <button class="nav-item" data-tab="sync">Watch Sync &amp; Config</button>
           <button class="nav-item" data-tab="portal">Full Web Portal</button>
         </div>
@@ -527,7 +595,7 @@
       <!-- Setup Prompt Banner when API key is missing -->
       <div class="banner amber" id="setup-alert" style="display: none; margin-bottom: 12px">
         Enter your <strong>INGEST_API_KEY</strong> in <strong>Watch Sync &amp; Config</strong> to enable
-        LTE auto-sync, Meal Photo AI, Hydration &amp; Lift tracking.
+        LTE auto-sync, Readiness &amp; Body Battery, Ask Coach, Meal Photo AI, Hydration &amp; Lift tracking.
         <div style="margin-top: 8px">
           <button class="btn" id="btn-goto-setup" style="padding: 6px 10px; font-size: 12px">
             Open Watch Sync &amp; Config
@@ -545,6 +613,36 @@
           <button class="btn" id="btn-refresh-overview" style="padding: 7px 11px; font-size: 12px">
             Refresh
           </button>
+        </div>
+
+        <!-- Performance & Autonomic Triad -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-label">Autonomic &amp; Readiness Triad</span>
+            <span class="badge emerald tabular-nums" id="p-readiness-badge">Readiness —</span>
+          </div>
+          <div class="grid-4">
+            <div class="mini-stat">
+              <div class="card-label">Body Battery</div>
+              <div class="metric-value tabular-nums" id="p-battery">—</div>
+              <div class="metric-sub" id="p-battery-sub">Energy reserve</div>
+            </div>
+            <div class="mini-stat">
+              <div class="card-label">Stress Index</div>
+              <div class="metric-value tabular-nums" id="p-stress">—</div>
+              <div class="metric-sub" id="p-stress-sub">Autonomic load</div>
+            </div>
+            <div class="mini-stat">
+              <div class="card-label">Daily Strain</div>
+              <div class="metric-value tabular-nums" id="p-strain">—</div>
+              <div class="metric-sub">0–21 load scale</div>
+            </div>
+            <div class="mini-stat">
+              <div class="card-label">Sleep Debt (7d)</div>
+              <div class="metric-value tabular-nums" id="p-debt">—</div>
+              <div class="metric-sub tabular-nums" id="p-debt-sub">Need —</div>
+            </div>
+          </div>
         </div>
 
         <!-- Watch Sync Quick Strip -->
@@ -628,6 +726,22 @@
           </div>
         </div>
 
+        <!-- Daily Lab Action Plan Tile -->
+        <div class="card" id="overview-lab-card" style="display: none">
+          <div class="card-header">
+            <span class="card-label">Daily Lab &amp; Biomarker Reminders</span>
+            <button class="btn" id="btn-open-labs-from-overview" style="padding: 4px 9px; font-size: 11px">
+              View Labs
+            </button>
+          </div>
+          <div style="font-size: 13px; font-weight: 600" id="ov-lab-headline">Lab Guidance</div>
+          <div class="stage-pills" id="ov-lab-flags" style="margin-bottom: 8px"></div>
+          <div class="card-label" style="margin-top: 6px">Daily Nutrition Focus</div>
+          <ul class="bullet-list" id="ov-lab-nutrition"></ul>
+          <div class="card-label" style="margin-top: 8px">Daily Workout Focus</div>
+          <ul class="bullet-list" id="ov-lab-exercise"></ul>
+        </div>
+
         <p class="disclaimer">
           VitalOS is a Performance &amp; Fitness Coach — not a medical doctor.
         </p>
@@ -681,7 +795,7 @@
 
         <div class="card">
           <div class="card-header">
-            <span class="card-label">Logged Today</span>
+            <span class="card-label">Logged on Selected Date</span>
             <span class="badge tabular-nums" id="nutrition-date-badge">Today</span>
           </div>
           <div id="meals-list" style="display: flex; flex-direction: column; gap: 8px">
@@ -690,7 +804,49 @@
         </div>
       </section>
 
-      <!-- TAB 3: WORKOUTS -->
+      <!-- TAB 3: ASK COACH (STANDALONE OVER LTE) -->
+      <section class="tab-panel" id="tab-coach">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px">
+          <div>
+            <h1 class="section-title">Ask AI Coach</h1>
+            <p class="section-sub">Grounded in your Watch telemetry, Meals, Workouts &amp; Labs</p>
+          </div>
+          <button class="btn" id="btn-clear-coach" style="padding: 6px 10px; font-size: 12px">Clear</button>
+        </div>
+
+        <div class="chip-row" style="margin-bottom: 0">
+          <button class="chip coach-prompt" data-prompt="Review my recovery, sleep stages, and today's workout recommendation.">
+            Today's Briefing
+          </button>
+          <button class="chip coach-prompt" data-prompt="Based on my remaining calories, protein, and fiber today, what exact meal should I have next?">
+            Next Meal Plan
+          </button>
+          <button class="chip coach-prompt" data-prompt="Summarize my lab report watch-outs and what food & exercise adjustments to prioritize.">
+            Lab Action Check
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="chat-box" id="coach-chat-box">
+            <div class="metric-sub">Ask your coach anything about recovery, meals, workouts, or labs.</div>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 10px">
+            <input
+              id="coach-input"
+              type="text"
+              class="input"
+              placeholder="Ask VitalOS Coach..."
+            />
+            <button class="btn btn-primary" id="btn-send-coach">Send</button>
+          </div>
+        </div>
+
+        <p class="disclaimer">
+          Performance &amp; Fitness coaching only — not medical diagnosis. Consult a physician for abnormal lab markers.
+        </p>
+      </section>
+
+      <!-- TAB 4: WORKOUTS -->
       <section class="tab-panel" id="tab-workouts">
         <div>
           <h1 class="section-title">Workouts &amp; Strength Log</h1>
@@ -743,7 +899,23 @@
         </div>
       </section>
 
-      <!-- TAB 4: WATCH SYNC & CONFIG -->
+      <!-- TAB 5: LAB REPORTS (ACCESSIBLE FROM SIDEBAR & OVERVIEW) -->
+      <section class="tab-panel" id="tab-labs">
+        <div>
+          <h1 class="section-title">Lab Reports &amp; Biomarkers</h1>
+          <p class="section-sub">Your uploaded health panels &amp; daily coaching adjustments</p>
+        </div>
+        <div id="labs-container" style="display: flex; flex-direction: column; gap: 10px">
+          <div class="card">
+            <div class="metric-sub">No lab reports synced yet. Upload PDF/photo reports via the Full Web Portal (/labs).</div>
+          </div>
+        </div>
+        <p class="disclaimer">
+          Lab insights highlight fitness &amp; nutrition focus areas and do not replace medical advice from your doctor.
+        </p>
+      </section>
+
+      <!-- TAB 6: WATCH SYNC & CONFIG -->
       <section class="tab-panel" id="tab-sync">
         <div>
           <h1 class="section-title">Watch Sync &amp; Configuration</h1>
@@ -756,7 +928,7 @@
             <span class="badge" id="sync-scopes-badge">0 / 8 Scopes</span>
           </div>
           <div style="font-size: 13px; color: var(--muted); margin-bottom: 10px" id="sync-hc-reason">
-            Checks Steps, Active Calories, Sleep Stages, Resting HR, Heart Rate, HRV, Weight, and Workouts.
+            Reads Steps, Active Calories, Sleep Stages, Resting HR, Heart Rate, HRV, Weight, and Workouts.
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" id="btn-sync-now" style="flex: 1">Sync Watch Now</button>
@@ -841,11 +1013,11 @@
         </div>
       </section>
 
-      <!-- TAB 5: FULL WEB PORTAL -->
+      <!-- TAB 7: FULL WEB PORTAL -->
       <section class="tab-panel" id="tab-portal">
         <div>
           <h1 class="section-title">Full VitalOS Web Portal</h1>
-          <p class="section-sub">Open Insights Lab, Lab Reports &amp; Ask Coach from your deployed or local web dashboard</p>
+          <p class="section-sub">Open Insights Lab, Lab PDF Upload &amp; Settings from your deployed or local web dashboard</p>
         </div>
 
         <div class="card">
@@ -854,7 +1026,7 @@
             Not set yet — configure in Watch Sync &amp; Config
           </div>
           <div class="metric-sub" style="margin-top: 6px; margin-bottom: 12px">
-            When you are away from home Wi-Fi, standalone Overview, Meal Photo AI, Water, Workouts, and Background Watch Sync continue working directly via Supabase Cloud.
+            Away from home Wi-Fi, Overview, Readiness, Ask Coach, Lab Reminders, Meal Photo AI, Water, Workouts, and Background Watch Sync work directly via Supabase Cloud over LTE.
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" id="btn-open-portal" style="flex: 1">Open Full Portal</button>
@@ -881,6 +1053,12 @@
         </svg>
         <span>Nutrition</span>
       </button>
+      <button class="bottom-btn" data-tab="coach">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>Coach</span>
+      </button>
       <button class="bottom-btn" data-tab="workouts">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12" />
@@ -894,14 +1072,6 @@
           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
         </svg>
         <span>Watch Sync</span>
-      </button>
-      <button class="bottom-btn" data-tab="portal">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        </svg>
-        <span>Portal</span>
       </button>
     </nav>
 
@@ -921,6 +1091,7 @@
           selectedMealType: "lunch",
           selectedImageBase64: "",
           selectedMimeType: "image/jpeg",
+          coachLoaded: false,
         };
 
         const $ = (id) => document.getElementById(id);
@@ -966,6 +1137,9 @@
             btn.classList.toggle("active", btn.dataset.tab === tabName);
           });
           closeDrawer();
+          if (tabName === "coach" && !state.coachLoaded) {
+            loadCoachHistory();
+          }
         }
 
         function openDrawer() {
@@ -983,6 +1157,7 @@
           if (slug === "daily-summary") return base + "/api/nutrition";
           if (slug === "analyze-meal") return base + "/api/nutrition/analyze";
           if (slug === "log-workout") return base + "/api/workouts";
+          if (slug === "ask-coach") return base + "/api/coach";
           return base + "/" + slug;
         }
 
@@ -1014,7 +1189,7 @@
         }
 
         function formatSleep(mins) {
-          if (mins === null || mins === undefined) return "—";
+          if (mins === null || mins === undefined) return "Pending";
           const h = Math.floor(mins / 60);
           const m = Math.round(mins % 60);
           return h + "h " + String(m).padStart(2, "0") + "m";
@@ -1036,12 +1211,96 @@
           el.textContent = msg;
         }
 
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function renderLabs(labs, plan) {
+          const ovCard = $("overview-lab-card");
+          if (plan) {
+            ovCard.style.display = "block";
+            setText("ov-lab-headline", plan.headline || "Daily Lab Coaching Plan");
+            const flagsEl = $("ov-lab-flags");
+            flagsEl.innerHTML = "";
+            (plan.flaggedMarkers || []).forEach((fm) => {
+              const span = document.createElement("span");
+              span.className = "badge " + (fm.status === "out_of_range" ? "rose" : "amber");
+              span.textContent = `${fm.name}: ${fm.value}`;
+              flagsEl.appendChild(span);
+            });
+            $("ov-lab-nutrition").innerHTML = (plan.nutritionFocus || [])
+              .map((line) => `<li>${escapeHtml(line)}</li>`)
+              .join("");
+            $("ov-lab-exercise").innerHTML = (plan.exerciseFocus || [])
+              .map((line) => `<li>${escapeHtml(line)}</li>`)
+              .join("");
+          } else {
+            ovCard.style.display = "none";
+          }
+
+          const container = $("labs-container");
+          container.innerHTML = "";
+          if (!labs || !labs.length) {
+            container.innerHTML =
+              '<div class="card"><div class="metric-sub">No lab reports found yet. Upload PDF/image reports in the Full Web Portal (/labs).</div></div>';
+            return;
+          }
+
+          labs.forEach((lab) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            const markers = Array.isArray(lab.biomarkers_json) ? lab.biomarkers_json : [];
+            const pills = markers
+              .map((m) => {
+                const tone =
+                  m.status === "optimal" ? "emerald" : m.status === "out_of_range" ? "rose" : "amber";
+                return `<span class="badge ${tone}">${escapeHtml(m.name)}: ${escapeHtml(m.value)}${m.unit ? " " + escapeHtml(m.unit) : ""}</span>`;
+              })
+              .join("");
+
+            card.innerHTML = `
+              <div class="card-header">
+                <span style="font-size:14px;font-weight:700">${escapeHtml(lab.lab_name || "Lab Panel")}</span>
+                <span class="badge tabular-nums">${escapeHtml(lab.report_date || "")}</span>
+              </div>
+              ${lab.summary ? `<div class="metric-sub" style="margin-bottom:8px;color:#d4d4d8">${escapeHtml(lab.summary)}</div>` : ""}
+              <div class="stage-pills">${pills || '<span class="metric-sub">No structured markers parsed.</span>'}</div>
+            `;
+            container.appendChild(card);
+          });
+        }
+
         function applySummaryData(data) {
           if (!data || !data.ok) return;
           const t = data.targets || {};
           const c = data.consumed || {};
           const p = data.pending || {};
           const w = data.watch || null;
+          const perf = data.performance || null;
+
+          // Readiness & Autonomic Triad
+          if (perf) {
+            setText("p-readiness-badge", `Readiness ${perf.readiness}%`);
+            $("p-readiness-badge").className =
+              "badge " + (perf.readiness >= 75 ? "emerald" : perf.readiness >= 50 ? "amber" : "rose");
+            setText("p-battery", `${perf.battery}%`);
+            setText("p-battery-sub", perf.battery >= 70 ? "High reserve" : perf.battery >= 45 ? "Moderate" : "Recharge needed");
+            setText("p-stress", `${perf.stress}%`);
+            setText("p-stress-sub", perf.stress <= 40 ? "Restorative" : perf.stress <= 65 ? "Moderate load" : "Elevated");
+            setText("p-strain", `${perf.strain}`);
+            setText("p-debt", formatSleep(perf.sleep_debt_7d_minutes));
+            setText("p-debt-sub", `Need ${formatSleep(perf.sleep_need_minutes)}`);
+          } else {
+            setText("p-readiness-badge", "No Data");
+            setText("p-battery", "—");
+            setText("p-stress", "—");
+            setText("p-strain", "—");
+            setText("p-debt", "—");
+          }
 
           // Targets
           setText("t-cal", `${Math.round(c.calories || 0).toLocaleString()} / ${Math.round(t.calories || 2200).toLocaleString()} kcal`);
@@ -1091,6 +1350,8 @@
             });
           }
 
+          renderLabs(data.labs || [], data.labActionPlan || null);
+
           // Meals list
           const mealsEl = $("meals-list");
           mealsEl.innerHTML = "";
@@ -1137,14 +1398,6 @@
           }
         }
 
-        function escapeHtml(str) {
-          return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-        }
-
         async function refreshDailySummary() {
           if (!state.ingestApiKey || !state.ingestApiKey.trim()) return;
           try {
@@ -1162,6 +1415,78 @@
             setText("overview-subtitle", `Live cloud sync · ${data.date}`);
           } catch (e) {
             setText("overview-subtitle", e.message || "Network unavailable");
+          }
+        }
+
+        function renderCoachMessages(messages) {
+          const box = $("coach-chat-box");
+          box.innerHTML = "";
+          if (!messages || !messages.length) {
+            box.innerHTML =
+              '<div class="metric-sub">Ask your coach about today\'s recovery, meal portions, workouts, or lab flags.</div>';
+            return;
+          }
+          messages.forEach((m) => {
+            const div = document.createElement("div");
+            div.className = "chat-msg " + (m.role === "user" ? "user" : "assistant");
+            div.textContent = m.content || "";
+            box.appendChild(div);
+          });
+          box.scrollTop = box.scrollHeight;
+        }
+
+        async function loadCoachHistory() {
+          if (!state.ingestApiKey) return;
+          try {
+            const res = await fetch(edgeUrl("ask-coach"), { method: "GET", headers: authHeaders() });
+            const data = await res.json();
+            if (res.ok) {
+              state.coachLoaded = true;
+              renderCoachMessages(data.messages || []);
+            }
+          } catch {}
+        }
+
+        async function sendCoachPrompt(customText) {
+          if (!state.ingestApiKey) {
+            switchTab("sync");
+            return;
+          }
+          const inp = $("coach-input");
+          const msg = (customText !== undefined ? customText : inp.value).trim();
+          if (!msg) return;
+
+          if (customText === undefined) inp.value = "";
+          const box = $("coach-chat-box");
+          const userBubble = document.createElement("div");
+          userBubble.className = "chat-msg user";
+          userBubble.textContent = msg;
+          box.appendChild(userBubble);
+
+          const pendingBubble = document.createElement("div");
+          pendingBubble.className = "chat-msg assistant";
+          pendingBubble.textContent = "Reviewing your watch telemetry, meals & labs...";
+          box.appendChild(pendingBubble);
+          box.scrollTop = box.scrollHeight;
+
+          $("btn-send-coach").disabled = true;
+          try {
+            const res = await fetch(edgeUrl("ask-coach"), {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({ message: msg, date: state.date }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              pendingBubble.textContent = "Error: " + (data.error || `HTTP ${res.status}`);
+            } else {
+              state.coachLoaded = true;
+              renderCoachMessages(data.messages || [{ role: "user", content: msg }, { role: "assistant", content: data.reply }]);
+            }
+          } catch (e) {
+            pendingBubble.textContent = "Network error: " + (e.message || "Unable to reach Coach");
+          } finally {
+            $("btn-send-coach").disabled = false;
           }
         }
 
@@ -1431,6 +1756,14 @@
           }
         }
 
+        function shiftDate(deltaDays) {
+          const dt = new Date(state.date + "T12:00:00Z");
+          dt.setUTCDate(dt.getUTCDate() + deltaDays);
+          state.date = dt.toISOString().slice(0, 10);
+          $("global-date").value = state.date;
+          refreshDailySummary();
+        }
+
         // Wire UI Events
         loadStoredConfig();
         $("global-date").value = state.date;
@@ -1442,6 +1775,8 @@
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
         });
 
+        $("btn-prev-day").addEventListener("click", () => shiftDate(-1));
+        $("btn-next-day").addEventListener("click", () => shiftDate(1));
         $("global-date").addEventListener("change", (e) => {
           if (e.target.value) {
             state.date = e.target.value;
@@ -1452,6 +1787,7 @@
         $("btn-goto-setup").addEventListener("click", () => switchTab("sync"));
         $("btn-portal-config").addEventListener("click", () => switchTab("sync"));
         $("btn-quick-meal").addEventListener("click", () => switchTab("nutrition"));
+        $("btn-open-labs-from-overview").addEventListener("click", () => switchTab("labs"));
         $("btn-refresh-overview").addEventListener("click", () => {
           refreshNativeStatus();
           refreshDailySummary();
@@ -1500,6 +1836,19 @@
         $("input-gallery").addEventListener("change", (e) => handleFileSelection(e.target.files[0]));
         $("btn-analyze-meal").addEventListener("click", analyzeMeal);
         $("btn-log-workout").addEventListener("click", submitWorkout);
+
+        $("btn-send-coach").addEventListener("click", () => sendCoachPrompt());
+        $("coach-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") sendCoachPrompt();
+        });
+        document.querySelectorAll(".coach-prompt").forEach((btn) => {
+          btn.addEventListener("click", () => sendCoachPrompt(btn.dataset.prompt));
+        });
+        $("btn-clear-coach").addEventListener("click", async () => {
+          if (!state.ingestApiKey) return;
+          await fetch(edgeUrl("ask-coach"), { method: "DELETE", headers: authHeaders() }).catch(() => {});
+          renderCoachMessages([]);
+        });
 
         $("btn-open-portal").addEventListener("click", () => {
           if (!state.webPortalUrl) {
