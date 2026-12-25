@@ -89,58 +89,80 @@ class VitalSyncPlugin : Plugin() {
 
     @PluginMethod
     fun getLocalConfig(call: PluginCall) {
-        val currentUrl = bridge?.webView?.url.orEmpty()
-        if (!currentUrl.startsWith("https://localhost") && !currentUrl.startsWith("http://localhost")) {
-            call.reject("Restricted to local app origin.")
+        val currentBridge = bridge
+        if (currentBridge == null) {
+            call.reject("Capacitor bridge is not ready.")
             return
         }
-        val cfg = SyncConfigStore(context).load()
-        call.resolve(JSObject().apply {
-            put("cloudEdgeBase", cfg.cloudEdgeBase)
-            put("webPortalUrl", cfg.webPortalUrl)
-            put("ingestApiKey", cfg.ingestApiKey)
-            put("daysBack", cfg.daysBack)
-            put("autoSyncEnabled", cfg.autoSyncEnabled)
-            put("intervalMinutes", cfg.intervalMinutes.toInt())
-        })
+
+        currentBridge.executeOnMainThread {
+            try {
+                val currentUrl = currentBridge.webView?.url.orEmpty()
+                if (
+                    currentUrl.isNotBlank() &&
+                    !currentUrl.startsWith("https://localhost") &&
+                    !currentUrl.startsWith("http://localhost")
+                ) {
+                    call.reject("Restricted to local app origin.")
+                    return@executeOnMainThread
+                }
+                val cfg = SyncConfigStore(context).load()
+                call.resolve(JSObject().apply {
+                    put("cloudEdgeBase", cfg.cloudEdgeBase)
+                    put("webPortalUrl", cfg.webPortalUrl)
+                    put("ingestApiKey", cfg.ingestApiKey)
+                    put("daysBack", cfg.daysBack)
+                    put("autoSyncEnabled", cfg.autoSyncEnabled)
+                    put("intervalMinutes", cfg.intervalMinutes.toInt())
+                })
+            } catch (t: Throwable) {
+                Log.e(TAG, "getLocalConfig failed", t)
+                call.reject(t.message ?: "Failed to read local config.")
+            }
+        }
     }
 
     @PluginMethod
     fun saveConfig(call: PluginCall) {
-        val store = SyncConfigStore(context)
-        val data = call.data
-        val cloudEdgeBase = if (data.has("cloudEdgeBase")) call.getString("cloudEdgeBase") else null
-        val webPortalUrl = if (data.has("webPortalUrl")) call.getString("webPortalUrl") else null
-        val ingestApiKey = if (data.has("ingestApiKey")) call.getString("ingestApiKey") else null
-        val daysBack = if (data.has("daysBack")) call.getInt("daysBack") else null
-        val autoSyncEnabled = if (data.has("autoSyncEnabled")) call.getBoolean("autoSyncEnabled") else null
-        val intervalMinutes = if (data.has("intervalMinutes")) call.getInt("intervalMinutes")?.toLong() else null
+        try {
+            val store = SyncConfigStore(context)
+            val data = call.data
+            val cloudEdgeBase = if (data.has("cloudEdgeBase")) call.getString("cloudEdgeBase") else null
+            val webPortalUrl = if (data.has("webPortalUrl")) call.getString("webPortalUrl") else null
+            val ingestApiKey = if (data.has("ingestApiKey")) call.getString("ingestApiKey") else null
+            val daysBack = if (data.has("daysBack")) call.getInt("daysBack") else null
+            val autoSyncEnabled = if (data.has("autoSyncEnabled")) call.getBoolean("autoSyncEnabled") else null
+            val intervalMinutes = if (data.has("intervalMinutes")) call.getInt("intervalMinutes")?.toLong() else null
 
-        store.saveSettings(
-            cloudEdgeBase = cloudEdgeBase,
-            webPortalUrl = webPortalUrl,
-            ingestApiKey = ingestApiKey,
-            daysBack = daysBack,
-            autoSyncEnabled = autoSyncEnabled,
-            intervalMinutes = intervalMinutes
-        )
+            store.saveSettings(
+                cloudEdgeBase = cloudEdgeBase,
+                webPortalUrl = webPortalUrl,
+                ingestApiKey = ingestApiKey,
+                daysBack = daysBack,
+                autoSyncEnabled = autoSyncEnabled,
+                intervalMinutes = intervalMinutes
+            )
 
-        val updated = store.load()
-        VitalSyncWorker.schedule(
-            context,
-            enabled = updated.autoSyncEnabled && updated.ingestApiKey.isNotBlank(),
-            intervalMinutes = updated.intervalMinutes
-        )
+            val updated = store.load()
+            VitalSyncWorker.schedule(
+                context,
+                enabled = updated.autoSyncEnabled && updated.ingestApiKey.isNotBlank(),
+                intervalMinutes = updated.intervalMinutes
+            )
 
-        call.resolve(JSObject().apply {
-            put("ok", true)
-            put("cloudEdgeBase", updated.cloudEdgeBase)
-            put("webPortalUrl", updated.webPortalUrl)
-            put("hasApiKey", updated.ingestApiKey.isNotBlank())
-            put("daysBack", updated.daysBack)
-            put("autoSyncEnabled", updated.autoSyncEnabled)
-            put("intervalMinutes", updated.intervalMinutes.toInt())
-        })
+            call.resolve(JSObject().apply {
+                put("ok", true)
+                put("cloudEdgeBase", updated.cloudEdgeBase)
+                put("webPortalUrl", updated.webPortalUrl)
+                put("hasApiKey", updated.ingestApiKey.isNotBlank())
+                put("daysBack", updated.daysBack)
+                put("autoSyncEnabled", updated.autoSyncEnabled)
+                put("intervalMinutes", updated.intervalMinutes.toInt())
+            })
+        } catch (t: Throwable) {
+            Log.e(TAG, "saveConfig failed", t)
+            call.reject(t.message ?: "Failed to save sync configuration.")
+        }
     }
 
     @PluginMethod

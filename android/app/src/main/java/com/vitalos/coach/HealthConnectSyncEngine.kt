@@ -65,14 +65,22 @@ object HealthConnectSyncEngine {
         .build()
 
     fun getAvailabilityStatus(context: Context): Int {
-        return HealthConnectClient.getSdkStatus(context)
+        return try {
+            HealthConnectClient.getSdkStatus(context)
+        } catch (_: Throwable) {
+            HealthConnectClient.SDK_UNAVAILABLE
+        }
     }
 
     suspend fun getGrantedPermissions(context: Context): Set<String> {
-        val status = getAvailabilityStatus(context)
-        if (status != HealthConnectClient.SDK_AVAILABLE) return emptySet()
-        val client = HealthConnectClient.getOrCreate(context)
-        return client.permissionController.getGrantedPermissions()
+        return try {
+            val status = getAvailabilityStatus(context)
+            if (status != HealthConnectClient.SDK_AVAILABLE) return emptySet()
+            val client = HealthConnectClient.getOrCreate(context)
+            client.permissionController.getGrantedPermissions()
+        } catch (_: Throwable) {
+            emptySet()
+        }
     }
 
     suspend fun syncNow(context: Context): SyncOutcome {
@@ -96,8 +104,20 @@ object HealthConnectSyncEngine {
             return SyncOutcome(ok = false, message = msg, lastSyncTime = nowLabel)
         }
 
-        val client = HealthConnectClient.getOrCreate(context)
-        val granted = client.permissionController.getGrantedPermissions()
+        val client = try {
+            HealthConnectClient.getOrCreate(context)
+        } catch (t: Throwable) {
+            val msg = "Health Connect error: ${t.message ?: "unavailable"}"
+            store.recordSyncOutcome(nowLabel, msg)
+            return SyncOutcome(ok = false, message = msg, lastSyncTime = nowLabel)
+        }
+        val granted = try {
+            client.permissionController.getGrantedPermissions()
+        } catch (t: Throwable) {
+            val msg = "Could not check Health Connect permissions: ${t.message ?: "error"}"
+            store.recordSyncOutcome(nowLabel, msg)
+            return SyncOutcome(ok = false, message = msg, lastSyncTime = nowLabel)
+        }
         if (granted.intersect(REQUIRED_PERMISSIONS).isEmpty()) {
             val msg = "No Health Connect permissions granted yet. Tap Grant Access first."
             store.recordSyncOutcome(nowLabel, msg)
